@@ -79,6 +79,7 @@ class MemberDashboardWriteEventBlogController extends AbstractController
     public function setPublishStateAction(): JsonResponse
     {
         $this->framework->initialize();
+
         $this->checkHasLoggedInFrontendUser();
         $this->checkIsXmlHttpRequest();
 
@@ -251,6 +252,7 @@ class MemberDashboardWriteEventBlogController extends AbstractController
     public function sortGalleryAction(): JsonResponse
     {
         $this->framework->initialize();
+
         $this->checkHasLoggedInFrontendUser();
         $this->checkIsXmlHttpRequest();
 
@@ -293,7 +295,6 @@ class MemberDashboardWriteEventBlogController extends AbstractController
         );
 
         $objBlog->multiSRC = serialize($arrSorting);
-
         $objBlog->save();
 
         return new JsonResponse(['status' => 'success']);
@@ -306,6 +307,7 @@ class MemberDashboardWriteEventBlogController extends AbstractController
     public function removeImageAction(): JsonResponse
     {
         $this->framework->initialize();
+
         $this->checkHasLoggedInFrontendUser();
         $this->checkIsXmlHttpRequest();
 
@@ -344,7 +346,6 @@ class MemberDashboardWriteEventBlogController extends AbstractController
         $objBlog = $calendarEventsBlogModelAdapter->findById($id);
 
         $multiSrc = $stringUtilAdapter->deserialize($objBlog->multiSRC, true);
-
         $uuid = $stringUtilAdapter->uuidToBin($request->request->get('uuid'));
 
         if (!$validatorAdapter->isUuid($uuid)) {
@@ -355,6 +356,7 @@ class MemberDashboardWriteEventBlogController extends AbstractController
 
         if (false !== $key) {
             unset($multiSrc[$key]);
+
             $multiSrc = array_values($multiSrc);
             $objBlog->multiSRC = serialize($multiSrc);
         }
@@ -382,6 +384,7 @@ class MemberDashboardWriteEventBlogController extends AbstractController
     public function rotateImageAction(): JsonResponse
     {
         $this->framework->initialize();
+
         $this->checkHasLoggedInFrontendUser();
         $this->checkIsXmlHttpRequest();
 
@@ -390,7 +393,6 @@ class MemberDashboardWriteEventBlogController extends AbstractController
         $fileId = $request->request->get('fileId');
 
         $filesModelAdapter = $this->framework->getAdapter(FilesModel::class);
-
         $objFiles = $filesModelAdapter->findOneById($fileId);
 
         if (null === $objFiles) {
@@ -413,6 +415,7 @@ class MemberDashboardWriteEventBlogController extends AbstractController
     public function getCaptionAction(): JsonResponse
     {
         $this->framework->initialize();
+
         $this->checkHasLoggedInFrontendUser();
         $this->checkIsXmlHttpRequest();
 
@@ -464,6 +467,7 @@ class MemberDashboardWriteEventBlogController extends AbstractController
     public function setCaptionAction(): JsonResponse
     {
         $this->framework->initialize();
+
         $this->checkHasLoggedInFrontendUser();
         $this->checkIsXmlHttpRequest();
 
@@ -494,6 +498,7 @@ class MemberDashboardWriteEventBlogController extends AbstractController
                         'photographer' => '',
                     ];
                 }
+
                 $arrMeta[$this->locale]['caption'] = $request->request->get('caption');
                 $arrMeta[$this->locale]['photographer'] = $request->request->get('photographer') ?: $objUser->firstname.' '.$objUser->lastname;
 

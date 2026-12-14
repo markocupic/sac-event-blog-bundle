@@ -197,6 +197,7 @@ class MemberDashboardEventBlogWriteController extends AbstractContentElementCont
         if (empty($this->user->email) || !$validatorAdapter->isEmail($this->user->email)) {
             $template->set('showDashboard', false);
             $messageAdapter->addInfo($this->translator->trans('ERR.md_write_event_blog_emailAddressNotFound', [], 'contao_default'));
+
             $this->addMessagesToTemplate($template);
 
             return $template->getResponse();
@@ -207,6 +208,7 @@ class MemberDashboardEventBlogWriteController extends AbstractContentElementCont
         if (null === $objEvent) {
             $template->set('showDashboard', false);
             $messageAdapter->addError($this->translator->trans('ERR.md_write_event_blog_eventNotFound', [$inputAdapter->get('eventId')], 'contao_default'));
+
             $this->addMessagesToTemplate($template);
 
             return $template->getResponse();
@@ -220,6 +222,7 @@ class MemberDashboardEventBlogWriteController extends AbstractContentElementCont
                 // Do not allow blogging for old events
                 $template->set('showDashboard', false);
                 $messageAdapter->addError($this->translator->trans('ERR.md_write_event_blog_createBlogDeadlineExpired', [], 'contao_default'));
+
                 $this->addMessagesToTemplate($template);
 
                 return $template->getResponse();
@@ -248,6 +251,7 @@ class MemberDashboardEventBlogWriteController extends AbstractContentElementCont
                 if (!$blnAllow) {
                     $template->set('showDashboard', false);
                     $messageAdapter->addError($this->translator->trans('ERR.md_write_event_blog_writingPermissionDenied', [], 'contao_default'));
+
                     $this->addMessagesToTemplate($template);
 
                     return $template->getResponse();
@@ -283,6 +287,7 @@ class MemberDashboardEventBlogWriteController extends AbstractContentElementCont
             // Set security token for the frontend preview.
             if ($affected) {
                 $insertId = $this->connection->lastInsertId();
+
                 $set = [
                     'securityToken' => md5((string) random_int(100000000, 999999999)).$insertId,
                 ];
@@ -387,6 +392,7 @@ class MemberDashboardEventBlogWriteController extends AbstractContentElementCont
 
                         if ($objFile->isImage) {
                             $arrMeta = $stringUtilAdapter->deserialize($objFiles->meta, true);
+
                             $images[] = [
                                 'id' => $objFiles->id,
                                 'path' => $objFiles->path,
@@ -439,6 +445,7 @@ class MemberDashboardEventBlogWriteController extends AbstractContentElementCont
             'eval' => self::getFormFieldConfig('text'),
             'value' => (string) $objEventBlogModel->text,
         ]);
+
         $objForm->getWidget('text')->addAttribute('data-maxlength', self::getFormFieldConfig('text')['maxlength']);
 
         // Tour waypoints
@@ -509,7 +516,6 @@ class MemberDashboardEventBlogWriteController extends AbstractContentElementCont
             $objEventBlogModel->tourTechDifficulty = (string) $objForm->getWidget('tourTechDifficulty')->value;
             $objEventBlogModel->tourHighlights = (string) $objForm->getWidget('tourHighlights')->value;
             $objEventBlogModel->tourPublicTransportInfo = (string) $objForm->getWidget('tourPublicTransportInfo')->value;
-
             $objEventBlogModel->save();
 
             $hasErrors = false;
@@ -699,7 +705,6 @@ class MemberDashboardEventBlogWriteController extends AbstractContentElementCont
         if ($objForm->validate() && $inputAdapter->post('FORM_SUBMIT') === $objForm->getFormId() && $inputAdapter->post('fileUpload')) {
             // $_POST['fileUpload'] will contain the transfer keys
             $arrTransferKeys = (array) $inputAdapter->post('fileUpload');
-
             $arrTransferKeys = array_map('base64_decode', $arrTransferKeys);
 
             // Filter empty/invalid values
@@ -751,6 +756,7 @@ class MemberDashboardEventBlogWriteController extends AbstractContentElementCont
 
                     // Move file to the target directory, add meta information to the image and append the image to the event blog gallery.
                     $objFilesModel = $this->imageUploadHandler->moveToTarget($file, $objEventBlogModel, $destDir);
+
                     $this->imageUploadHandler->addMetaData($objFilesModel, $this->user, $this->page);
                     $this->imageUploadHandler->addUploadedImageToGallery($objFilesModel, $objEventBlogModel);
 
@@ -767,6 +773,7 @@ class MemberDashboardEventBlogWriteController extends AbstractContentElementCont
                         $e->getMessage(),
                         ['contao' => new ContaoContext(__METHOD__, 'EVENT STORY PICTURE UPLOAD')],
                     );
+
                     $messageAdapter->addError($e->getTranslatableText());
 
                     $this->connection->rollBack();
@@ -777,6 +784,7 @@ class MemberDashboardEventBlogWriteController extends AbstractContentElementCont
                         $e->getMessage(),
                         ['contao' => new ContaoContext(__METHOD__, 'EVENT STORY PICTURE UPLOAD')],
                     );
+
                     $messageAdapter->addError($this->translator->trans('ERR.md_write_event_blog_generalUploadError', [], 'contao_default'));
 
                     $this->connection->rollBack();
@@ -873,6 +881,7 @@ class MemberDashboardEventBlogWriteController extends AbstractContentElementCont
         if ($messageAdapter->hasInfo()) {
             $template->set('hasInfoMessage', true);
             $arrInfoMsg = $flashBag->get('contao.FE.info');
+
             $template->set('infoMessage', $arrInfoMsg[0]);
             $template->set('infoMessages', $arrInfoMsg);
         }
@@ -880,6 +889,7 @@ class MemberDashboardEventBlogWriteController extends AbstractContentElementCont
         if ($messageAdapter->hasError()) {
             $template->set('hasErrorMessage', true);
             $arrErrMsg = $flashBag->get('contao.FE.error');
+
             $template->set('errorMessage', $arrErrMsg[0]);
             $template->set('errorMessages', $arrErrMsg);
         }

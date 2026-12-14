@@ -86,7 +86,6 @@ readonly class ImageUploadHandler
     public function addMetaData(FilesModel $objFilesModel, FrontendUser $user, PageModel $page): void
     {
         $stringUtilAdapter = $this->framework->getAdapter(StringUtil::class);
-
         $arrMeta = $stringUtilAdapter->deserialize($objFilesModel->meta, true);
 
         if (!isset($arrMeta[$page->language])) {
@@ -100,9 +99,9 @@ readonly class ImageUploadHandler
         }
 
         $arrMeta[$page->language]['photographer'] = $user->firstname.' '.$user->lastname;
+
         $objFilesModel->meta = serialize($arrMeta);
         $objFilesModel->tstamp = time();
-
         $objFilesModel->save();
     }
 
@@ -113,6 +112,7 @@ readonly class ImageUploadHandler
         // Save gallery data to tl_calendar_events_blog
         $multiSRC = $stringUtilAdapter->deserialize($blogModel->multiSRC, true);
         $multiSRC[] = $filesModel->uuid;
+
         $blogModel->multiSRC = serialize($multiSRC);
         $blogModel->save();
     }
@@ -120,7 +120,6 @@ readonly class ImageUploadHandler
     private function removeTempDir(string $tempDir): void
     {
         $fs = new Filesystem();
-
         $fs->remove($tempDir);
     }
 
@@ -137,7 +136,6 @@ readonly class ImageUploadHandler
     {
         /** @var Dbafs $dbafsAdapter */
         $dbafsAdapter = $this->framework->getAdapter(Dbafs::class);
-
         $dbafsAdapter->updateFolderHashes(\dirname($file->path));
     }
 }

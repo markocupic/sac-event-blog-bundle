@@ -44,6 +44,7 @@ class MarkocupicSacEventBlogExtension extends Extension
 
         // Bundle configuration
         $rootKey = $this->getAlias();
+
         $container->setParameter($rootKey.'.asset_dir', $config['asset_dir']);
         $container->setParameter($rootKey.'.docx_export_template', $config['docx_export_template']);
     }
