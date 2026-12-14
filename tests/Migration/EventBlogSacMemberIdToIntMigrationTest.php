@@ -63,7 +63,6 @@ final class EventBlogSacMemberIdToIntMigrationTest extends TestCase
             ->method('fetchAllAssociative')
             ->willReturn([['id' => '12', 'sacMemberId' => '00167400']])
         ;
-
         $connection
             ->expects($this->once())
             ->method('update')
@@ -104,7 +103,6 @@ final class EventBlogSacMemberIdToIntMigrationTest extends TestCase
             ->method('tablesExist')
             ->willReturn($tableExists)
         ;
-
         $schemaManager
             ->method('listTableColumns')
             ->willReturn(['sacmemberid' => $column])

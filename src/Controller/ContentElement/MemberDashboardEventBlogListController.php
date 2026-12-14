@@ -103,6 +103,7 @@ class MemberDashboardEventBlogListController extends AbstractContentElementContr
 
         // Add messages to template
         $this->addMessagesToTemplate($request, $template);
+
         $objForm = $this->generateCreateNewEventBlogForm($model);
         $template->set('newEventBlogForm', $objForm->generate());
 
@@ -155,6 +156,7 @@ class MemberDashboardEventBlogListController extends AbstractContentElementContr
                         $arrEventBlog['blogLink'] = $this->urlParser->addQueryString('eventId='.$objEventBlog->eventId, $objPage->getFrontendUrl());
                     }
                 }
+
                 $arrEventBlogs[] = $arrEventBlog;
             }
         }
@@ -223,6 +225,7 @@ class MemberDashboardEventBlogListController extends AbstractContentElementContr
                 if (null !== $objPage) {
                     $href = $this->urlParser->addQueryString('eventId='.$objWidget->value, $objPage->getFrontendUrl());
                 }
+
                 $controllerAdapter->redirect($href);
             }
         }
@@ -249,6 +252,7 @@ class MemberDashboardEventBlogListController extends AbstractContentElementContr
         if ($messageAdapter->hasError()) {
             $template->set('hasErrorMessage', true);
             $message = $session->getFlashBag()->get('contao.FE.error');
+
             $template->set('errorMessage', $message[0]);
             $template->set('errorMessages', $message);
         }

@@ -126,6 +126,7 @@ class EventBlogReaderController extends AbstractContentElementController
 
         // !!! $objEvent can be NULL, if the related event no more exists
         $objEvent = $this->framework->getAdapter(CalendarEventsModel::class)->findById($this->blog->eventId);
+
         $template->set('event', null !== $objEvent ? $objEvent->row() : []);
         $template->set('blog', $this->blog->row());
 

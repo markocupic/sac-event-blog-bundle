@@ -24,7 +24,6 @@ class Configuration implements ConfigurationInterface
     public function getConfigTreeBuilder(): TreeBuilder
     {
         $treeBuilder = new TreeBuilder(self::ROOT_KEY);
-
         $treeBuilder->getRootNode()
             ->children()
                 ->scalarNode('asset_dir')->defaultValue('files/sektion/events/tourenberichte')->end()

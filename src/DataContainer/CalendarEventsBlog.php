@@ -193,6 +193,7 @@ class CalendarEventsBlog
 
         $targetFile = \sprintf('%s/event_blog_%s.docx', $targetDir, $objBlog->id);
         $targetFile = Path::makeAbsolute($targetFile, $this->projectDir);
+
         $objPhpWord = new MsWordTemplateProcessor($docxTemplateSrc, $targetFile);
 
         // Organizers
@@ -220,6 +221,7 @@ class CalendarEventsBlog
             static fn ($tstamp) => date('Y-m-d', (int) $tstamp),
             $arrEventDates,
         );
+
         $strEventDates = implode("\r\n", $arrEventDates);
 
         // Checked by instructor
@@ -251,6 +253,7 @@ class CalendarEventsBlog
         $arrTourTypes = $this->calendarEventsUtil->getTourTypesAsArray($objEvent, 'title');
 
         $options = ['multiline' => true];
+
         $objPhpWord->replace('checkedByInstructor', $strCheckedByInstructor, $options);
         $objPhpWord->replace('title', $objBlog->title, $options);
         $objPhpWord->replace('text', $objBlog->text, $options);
@@ -300,6 +303,7 @@ class CalendarEventsBlog
                 $objPhpWord->addToClone('i', 'fileName', $objFiles->name, $options);
 
                 $arrMeta = $this->getMeta($objFiles->current(), $this->locale);
+
                 $objPhpWord->addToClone('i', 'photographerName', $arrMeta['photographer'], $options);
                 $objPhpWord->addToClone('i', 'imageCaption', $arrMeta['caption'], $options);
             }

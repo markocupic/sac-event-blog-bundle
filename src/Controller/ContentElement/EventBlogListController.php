@@ -115,8 +115,10 @@ class EventBlogListController extends AbstractContentElementController
         while ($this->blogs->next()) {
             $arrBlog = $this->blogs->row();
             $arrBlogIds[] = $arrBlog['id'];
+
             // If the profile has been deleted, $objMember will be null!
             $objMember = $memberModelModelAdapter->findOneBySacMemberId($arrBlog['sacMemberId']);
+
             $arrBlog['author'] = null !== $objMember ? $objMember->row() : [];
             $arrBlog['author']['model'] = $objMember;
             $arrBlog['author']['name'] = null !== $objMember ? $objMember->firstname.' '.$objMember->lastname : $this->blogs->authorname;
@@ -189,6 +191,7 @@ class EventBlogListController extends AbstractContentElementController
             if (!isset($arrBlogsAll[$i]) || !\is_array($arrBlogsAll[$i])) {
                 continue;
             }
+
             $arrBlogs[] = $arrBlogsAll[$i];
         }
 
