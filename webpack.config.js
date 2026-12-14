@@ -29,12 +29,6 @@ Encore
         to: 'sortablejs/[path][name].[hash:8].[ext]',
         pattern: /(Sortable\.min\.js)$/,
     })
-    // enables @babel/preset-env polyfills
-    .configureBabelPresetEnv((config) => {
-        config.useBuiltIns = 'usage';
-        config.corejs = 3;
-    })
-    .enablePostCssLoader()
 ;
 
 module.exports = Encore.getWebpackConfig();

@@ -25,16 +25,30 @@
     "require": {
         "php": "^8.4",
         "ext-iconv": "*",
-        "contao/core-bundle": "^5.3 || ^6.0",
         "chillerlan/php-qrcode": "^5.0",
         "codefog/contao-haste": "^5.0",
-        "markocupic/contao-component-vue-js": "^3.3",
+        "contao/calendar-bundle": "^5.3 || ^6.0",
+        "contao/core-bundle": "^5.3 || ^6.0",
+        "doctrine/dbal": "^3.6 || ^4.0",
+        "markocupic/contao-filepond-uploader": "^1.0",
         "markocupic/contao-twig-assets": "^1.0",
         "markocupic/phpoffice-bundle": "^1.3",
         "markocupic/sac-event-tool-bundle": "dev-contao5 || dev-contao6",
         "markocupic/zip-bundle": "^1.1",
+        "psr/log": "^2.0 || ^3.0",
+        "symfony/config": "^6.4 || ^7.0 || ^8.0",
+        "symfony/dependency-injection": "^6.4 || ^7.0 || ^8.0",
+        "symfony/filesystem": "^6.4 || ^7.0 || ^8.0",
+        "symfony/finder": "^6.4 || ^7.0 || ^8.0",
+        "symfony/framework-bundle": "^6.4 || ^7.0 || ^8.0",
+        "symfony/http-foundation": "^6.4 || ^7.0 || ^8.0",
+        "symfony/http-kernel": "^6.4 || ^7.0 || ^8.0",
+        "symfony/routing": "^6.4 || ^7.0 || ^8.0",
+        "symfony/security-bundle": "^6.4 || ^7.0 || ^8.0",
+        "symfony/translation-contracts": "^3.0",
+        "symfony/yaml": "^6.4 || ^7.0 || ^8.0",
         "terminal42/notification_center": "^2.0",
-        "markocupic/contao-filepond-uploader": "^1.0"
+        "twig/twig": "^3.8"
     },
     "require-dev": {
         "contao/manager-plugin": "^2.12",
@@ -60,11 +74,8 @@
         "allow-plugins": {
             "contao-components/installer": false,
             "contao/manager-plugin": false,
-            "php-http/discovery": false,
-            "composer/package-versions-deprecated": true,
-            "contao-community-alliance/composer-plugin": true,
-            "dealerdirect/phpcodesniffer-composer-installer": true,
-            "markocupic/composer-file-copier-plugin": false
+            "markocupic/composer-file-copier-plugin": false,
+            "php-http/discovery": false
         }
     },
     "scripts": {
