@@ -33,7 +33,7 @@
         "markocupic/contao-filepond-uploader": "^1.0",
         "markocupic/contao-twig-assets": "^1.0",
         "markocupic/phpoffice-bundle": "^1.3",
-        "markocupic/sac-event-tool-bundle": "dev-contao5 || dev-contao6",
+        "markocupic/sac-event-tool-bundle": "dev-contao53 || dev-contao57",
         "markocupic/zip-bundle": "^1.1",
         "psr/log": "^2.0 || ^3.0",
         "symfony/config": "^6.4 || ^7.0 || ^8.0",
