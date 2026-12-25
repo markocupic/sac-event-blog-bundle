@@ -448,7 +448,7 @@ class EventBlogList {
               urlParams.append(parameter, value);
             }
 
-            href = `${window.location.protocol}//${window.location.hostname}${window.location.pathname}`;
+            href = `${window.location.origin}${window.location.pathname}`;
 
             resolve(href + (urlParams.toString() ? `?${urlParams.toString()}` : ''));
           });
@@ -475,7 +475,7 @@ class EventBlogList {
               urlParams.delete(parameter)
             }
 
-            href = `${window.location.protocol}//${window.location.hostname}${window.location.pathname}`;
+            href = `${window.location.origin}${window.location.pathname}`;
 
             resolve(href + (urlParams.toString() ? `?${urlParams.toString()}` : ''));
           });
