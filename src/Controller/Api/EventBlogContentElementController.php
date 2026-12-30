@@ -55,6 +55,10 @@ class EventBlogContentElementController extends AbstractController
         $contentModelAdapter = $this->framework->getAdapter(ContentModel::class);
         $controllerAdapter = $this->framework->getAdapter(Controller::class);
 
+        // There is no page in this request, so Contao has not loaded the language file
+        // with the labels of the pagination ($GLOBALS['TL_LANG']['MSC']).
+        $controllerAdapter->loadLanguageFile('default', $request->getLocale());
+
         $model = $contentModelAdapter->findById($id);
 
         if (null === $model || !\in_array($model->type, [EventBlogListController::TYPE, EventBlogReaderController::TYPE], true)) {
