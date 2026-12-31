@@ -41,6 +41,7 @@ use Symfony\Component\Filesystem\Path;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Routing\RouterInterface;
@@ -55,8 +56,6 @@ class MemberDashboardWriteEventBlogController extends AbstractController
      * - user is a logged in frontend user
      * - is XmlHttpRequest
      * - csrf token is valid.
-     *
-     * @throws \Exception
      */
     public function __construct(
         private readonly Connection $connection,
@@ -80,7 +79,7 @@ class MemberDashboardWriteEventBlogController extends AbstractController
     {
         $this->framework->initialize();
 
-        $this->checkHasLoggedInFrontendUser();
+        $user = $this->getFrontendUser();
         $this->checkIsXmlHttpRequest($request);
 
         // Adapters
@@ -106,13 +105,6 @@ class MemberDashboardWriteEventBlogController extends AbstractController
 
         if (!$request->request->get('eventId')) {
             return new JsonResponse(['status' => 'error']);
-        }
-
-        /** @var FrontendUser|null $user */
-        $user = $this->security->getUser();
-
-        if (null === $user) {
-            throw new \RuntimeException('No logged in frontend user found!');
         }
 
         $blogId = $this->connection->fetchOne(
@@ -251,24 +243,19 @@ class MemberDashboardWriteEventBlogController extends AbstractController
         return new JsonResponse($data);
     }
 
-    /**
-     * @throws \Exception
-     */
     #[Route('/ajaxMemberDashboardWriteEventBlog/sortGallery', name: 'sac_event_tool_ajax_member_dashboard_write_event_blog_sort_gallery', defaults: ['_scope' => 'frontend', '_token_check' => true], methods: ['POST'])]
     public function sortGalleryAction(Request $request): JsonResponse
     {
         $this->framework->initialize();
 
-        $this->checkHasLoggedInFrontendUser();
+        $user = $this->getFrontendUser();
         $this->checkIsXmlHttpRequest($request);
-
-        $user = $this->security->getUser();
 
         // Adapters
         $calendarEventsBlogModelAdapter = $this->framework->getAdapter(CalendarEventsBlogModel::class);
         $stringUtilAdapter = $this->framework->getAdapter(StringUtil::class);
 
-        if (!$request->request->get('uuids') || !$request->request->get('eventId') || !$user instanceof FrontendUser) {
+        if (!$request->request->get('uuids') || !$request->request->get('eventId')) {
             return new JsonResponse(['status' => 'error']);
         }
 
@@ -323,15 +310,12 @@ class MemberDashboardWriteEventBlogController extends AbstractController
         return new JsonResponse(['status' => 'success']);
     }
 
-    /**
-     * @throws \Exception
-     */
     #[Route('/ajaxMemberDashboardWriteEventBlog/removeImage', name: 'sac_event_tool_ajax_member_dashboard_write_event_blog_remove_image', defaults: ['_scope' => 'frontend', '_token_check' => true], methods: ['POST'])]
     public function removeImageAction(Request $request): JsonResponse
     {
         $this->framework->initialize();
 
-        $this->checkHasLoggedInFrontendUser();
+        $user = $this->getFrontendUser();
         $this->checkIsXmlHttpRequest($request);
 
         // Adapters
@@ -342,13 +326,6 @@ class MemberDashboardWriteEventBlogController extends AbstractController
 
         if (!$request->request->get('eventId') || !$request->request->get('uuid')) {
             return new JsonResponse(['status' => 'error']);
-        }
-
-        /** @var FrontendUser|null $user */
-        $user = $this->security->getUser();
-
-        if (null === $user) {
-            throw new \RuntimeException('No logged in frontend user found!');
         }
 
         $blogId = $this->connection->fetchOne(
@@ -400,15 +377,12 @@ class MemberDashboardWriteEventBlogController extends AbstractController
         return new JsonResponse(['status' => 'success']);
     }
 
-    /**
-     * @throws \Exception
-     */
     #[Route('/ajaxMemberDashboardWriteEventBlog/rotateImage', name: 'sac_event_tool_ajax_member_dashboard_write_event_blog_rotate_image', defaults: ['_scope' => 'frontend', '_token_check' => true], methods: ['POST'])]
     public function rotateImageAction(Request $request): JsonResponse
     {
         $this->framework->initialize();
 
-        $this->checkHasLoggedInFrontendUser();
+        $this->getFrontendUser();
         $this->checkIsXmlHttpRequest($request);
 
         $fileId = $request->request->get('fileId');
@@ -430,22 +404,17 @@ class MemberDashboardWriteEventBlogController extends AbstractController
         return new JsonResponse(['status' => 'success']);
     }
 
-    /**
-     * @throws \Exception
-     */
     #[Route('/ajaxMemberDashboardWriteEventBlog/getCaption', name: 'sac_event_tool_ajax_member_dashboard_write_event_blog_get_caption', defaults: ['_scope' => 'frontend', '_token_check' => true], methods: ['POST'])]
     public function getCaptionAction(Request $request): JsonResponse
     {
         $this->framework->initialize();
 
-        $this->checkHasLoggedInFrontendUser();
+        $user = $this->getFrontendUser();
         $this->checkIsXmlHttpRequest($request);
 
         // Adapters
         $stringUtilAdapter = $this->framework->getAdapter(StringUtil::class);
         $filesModelAdapter = $this->framework->getAdapter(FilesModel::class);
-
-        $user = $this->security->getUser();
 
         if (null !== $this->findEditableBlogIdByFile($request->request->get('fileUuid'))) {
             $file = $filesModelAdapter->findByUuid($request->request->get('fileUuid'));
@@ -480,15 +449,12 @@ class MemberDashboardWriteEventBlogController extends AbstractController
         return new JsonResponse(['status' => 'error']);
     }
 
-    /**
-     * @throws \Exception
-     */
     #[Route('/ajaxMemberDashboardWriteEventBlog/setCaption', name: 'sac_event_tool_ajax_member_dashboard_write_event_blog_set_caption', defaults: ['_scope' => 'frontend', '_token_check' => true], methods: ['POST'])]
     public function setCaptionAction(Request $request): JsonResponse
     {
         $this->framework->initialize();
 
-        $this->checkHasLoggedInFrontendUser();
+        $user = $this->getFrontendUser();
         $this->checkIsXmlHttpRequest($request);
 
         // Adapters
@@ -497,12 +463,6 @@ class MemberDashboardWriteEventBlogController extends AbstractController
 
         // The file must be part of a report of the member
         if (null !== $this->findEditableBlogIdByFile($request->request->get('fileUuid'))) {
-            $user = $this->security->getUser();
-
-            if (!$user instanceof FrontendUser) {
-                return new JsonResponse(['status' => 'error']);
-            }
-
             $file = $filesModelAdapter->findByUuid($request->request->get('fileUuid'));
 
             if (null !== $file) {
@@ -532,15 +492,17 @@ class MemberDashboardWriteEventBlogController extends AbstractController
     }
 
     /**
-     * @throws \Exception
+     * The API is only available to logged in members.
      */
-    private function checkHasLoggedInFrontendUser(): void
+    private function getFrontendUser(): FrontendUser
     {
         $user = $this->security->getUser();
 
         if (!$user instanceof FrontendUser) {
-            throw new \Exception('Access denied! You have to be logged in as a Contao frontend user');
+            throw new AccessDeniedHttpException('Access denied! You have to be logged in as a Contao frontend user.');
         }
+
+        return $user;
     }
 
     /**
