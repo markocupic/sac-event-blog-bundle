@@ -40,6 +40,7 @@ use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Filesystem\Path;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Routing\RouterInterface;
@@ -98,6 +99,14 @@ class MemberDashboardWriteEventBlogController extends AbstractController
         $eventOrganizerModelAdapter = $this->framework->getAdapter(EventOrganizerModel::class);
         $validatorAdapter = $this->framework->getAdapter(Validator::class);
 
+        // A member may only work on the report or hand it in for review.
+        // Publishing is reserved for the editors in the back end.
+        $publishState = (int) $request->request->get('publishState');
+
+        if (!\in_array($publishState, [PublishState::STILL_IN_PROGRESS, PublishState::APPROVED_FOR_REVIEW], true)) {
+            return new JsonResponse(['status' => 'error'], Response::HTTP_FORBIDDEN);
+        }
+
         if (!$request->request->get('eventId')) {
             return new JsonResponse(['status' => 'error']);
         }
@@ -149,7 +158,7 @@ class MemberDashboardWriteEventBlogController extends AbstractController
         }
 
         // Notify back office via terminal42/notification_center if there is a new blog entry.
-        if (PublishState::APPROVED_FOR_REVIEW === (int) $request->request->get('publishState') && $objBlog->publishState < PublishState::APPROVED_FOR_REVIEW && $request->request->get('contentId')) {
+        if (PublishState::APPROVED_FOR_REVIEW === $publishState && $objBlog->publishState < PublishState::APPROVED_FOR_REVIEW && $request->request->get('contentId')) {
             $objContent = $contentModelAdapter->findById($request->request->get('contentId'));
 
             $notificationId = false;
@@ -234,7 +243,7 @@ class MemberDashboardWriteEventBlogController extends AbstractController
         }
 
         // Save publish state
-        $objBlog->publishState = $request->request->get('publishState');
+        $objBlog->publishState = $publishState;
         $objBlog->save();
 
         $json = [
