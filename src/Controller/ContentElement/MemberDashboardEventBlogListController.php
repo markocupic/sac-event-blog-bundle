@@ -104,8 +104,8 @@ class MemberDashboardEventBlogListController extends AbstractContentElementContr
         // Add messages to template
         $this->addMessagesToTemplate($request, $template);
 
-        $objForm = $this->generateCreateNewEventBlogForm($model);
-        $template->set('newEventBlogForm', $objForm->generate());
+        $form = $this->generateCreateNewEventBlogForm($model);
+        $template->set('newEventBlogForm', $form->generate());
 
         // Get event report list
         $template->set('arrEventBlogs', $this->getEventBlogs($model));
@@ -122,46 +122,46 @@ class MemberDashboardEventBlogListController extends AbstractContentElementContr
         $databaseAdapter = $this->framework->getAdapter(Database::class);
         $pageModelAdapter = $this->framework->getAdapter(PageModel::class);
 
-        $arrEventBlogs = [];
+        $eventBlogs = [];
 
         if (null !== $this->user) {
             // Event blogs
-            $objEventBlog = $databaseAdapter->getInstance()
+            $blogResult = $databaseAdapter->getInstance()
                 ->prepare('SELECT * FROM tl_calendar_events_blog WHERE sacMemberId = ? ORDER BY eventStartDate DESC')
                 ->execute($this->user->sacMemberId)
             ;
 
-            while ($objEventBlog->next()) {
-                $arrEventBlog = $objEventBlog->row();
+            while ($blogResult->next()) {
+                $eventBlog = $blogResult->row();
 
                 // Defaults
-                $arrEventBlog['date'] = $dateAdapter->parse($configAdapter->get('dateFormat'), $objEventBlog->eventStartDate);
-                $arrEventBlog['canEditBlog'] = false;
-                $arrEventBlog['blogLink'] = '';
+                $eventBlog['date'] = $dateAdapter->parse($configAdapter->get('dateFormat'), $blogResult->eventStartDate);
+                $eventBlog['canEditBlog'] = false;
+                $eventBlog['blogLink'] = '';
 
                 // Check if the event blog is still editable
-                if ($objEventBlog->eventEndDate + $model->eventBlogTimeSpanForCreatingNew * 24 * 60 * 60 > time()) {
-                    if ('1' === $objEventBlog->publishState) {
-                        $arrEventBlog['canEditBlog'] = true;
+                if ($blogResult->eventEndDate + $model->eventBlogTimeSpanForCreatingNew * 24 * 60 * 60 > time()) {
+                    if ('1' === $blogResult->publishState) {
+                        $eventBlog['canEditBlog'] = true;
                     }
                 }
 
                 // Check if event still exists
-                if (($objEvent = $calendarEventsModelAdapter->findById($objEventBlog->eventId)) !== null) {
+                if (($event = $calendarEventsModelAdapter->findById($blogResult->eventId)) !== null) {
                     // Overwrite date if event still exists in tl_calendar_events
-                    $arrEventBlog['date'] = $this->calendarEventsUtil->getEventPeriod($objEvent, $configAdapter->get('dateFormat'), false);
-                    $objPage = $pageModelAdapter->findById($model->eventBlogFormJumpTo);
+                    $eventBlog['date'] = $this->calendarEventsUtil->getEventPeriod($event, $configAdapter->get('dateFormat'), false);
+                    $formPage = $pageModelAdapter->findById($model->eventBlogFormJumpTo);
 
-                    if (null !== $objPage) {
-                        $arrEventBlog['blogLink'] = $this->urlParser->addQueryString('eventId='.$objEventBlog->eventId, $objPage->getFrontendUrl());
+                    if (null !== $formPage) {
+                        $eventBlog['blogLink'] = $this->urlParser->addQueryString('eventId='.$blogResult->eventId, $formPage->getFrontendUrl());
                     }
                 }
 
-                $arrEventBlogs[] = $arrEventBlog;
+                $eventBlogs[] = $eventBlog;
             }
         }
 
-        return $arrEventBlogs;
+        return $eventBlogs;
     }
 
     private function generateCreateNewEventBlogForm(ContentModel $model): Form
@@ -173,64 +173,64 @@ class MemberDashboardEventBlogListController extends AbstractContentElementContr
         $inputAdapter = $this->framework->getAdapter(Input::class);
         $pageModelAdapter = $this->framework->getAdapter(PageModel::class);
 
-        $objForm = new Form(
+        $form = new Form(
             'form-create-new-event-blog',
             'POST',
         );
 
-        $objForm->setAction($environmentAdapter->get('uri'));
+        $form->setAction($environmentAdapter->get('uri'));
 
-        $arrOptions = [];
-        $intStartDateMin = $model->eventBlogTimeSpanForCreatingNew > 0 ? time() - $model->eventBlogTimeSpanForCreatingNew * 24 * 3600 : time();
+        $eventOptions = [];
+        $minStartDate = $model->eventBlogTimeSpanForCreatingNew > 0 ? time() - $model->eventBlogTimeSpanForCreatingNew * 24 * 3600 : time();
 
-        $options = [
-            'startTstamp' => $intStartDateMin,
+        $queryOptions = [
+            'startTstamp' => $minStartDate,
             'endTstamp' => time(),
             'blnInstructorRole' => true,
             'blnShowEventsWithParticipationOnly' => true,
         ];
 
-        $arrEvents = $calendarEventsMemberModelAdapter->findEventsByMemberId($this->user->id, $options);
+        $registrations = $calendarEventsMemberModelAdapter->findEventsByMemberId($this->user->id, $queryOptions);
 
-        if (!empty($arrEvents)) {
-            foreach ($arrEvents as $event) {
-                if (null !== $event['objEvent']) {
-                    $objEvent = $event['objEvent'];
-                    $arrOptions[$event['id']] = $objEvent->title;
+        if (!empty($registrations)) {
+            foreach ($registrations as $registration) {
+                if (null !== $registration['objEvent']) {
+                    $event = $registration['objEvent'];
+                    $eventOptions[$registration['id']] = $event->title;
                 }
             }
         }
 
         // Now let's add form fields:
-        $objForm->addFormField('event', [
+        $form->addFormField('event', [
             'label' => 'Tourenbericht zu einem Event erstellen',
             'inputType' => 'select',
-            'options' => $arrOptions,
+            'options' => $eventOptions,
             'eval' => ['mandatory' => true, 'includeBlankOption' => true, 'blankOptionLabel' => 'Bitte auswählen...'],
         ]);
 
         // Let's add  a submit button
-        $objForm->addFormField('submit', [
+        $form->addFormField('submit', [
             'label' => 'Weiter',
             'inputType' => 'submit',
         ]);
 
-        if ($objForm->validate()) {
+        if ($form->validate()) {
             // Redirect to the page with the event report form
             if ('form-create-new-event-blog' === $inputAdapter->post('FORM_SUBMIT')) {
                 $href = '';
-                $objWidget = $objForm->getWidget('event');
-                $objPage = $pageModelAdapter->findById($model->eventBlogFormJumpTo);
+                $eventWidget = $form->getWidget('event');
+                $formPage = $pageModelAdapter->findById($model->eventBlogFormJumpTo);
 
-                if (null !== $objPage) {
-                    $href = $this->urlParser->addQueryString('eventId='.$objWidget->value, $objPage->getFrontendUrl());
+                if (null !== $formPage) {
+                    $href = $this->urlParser->addQueryString('eventId='.$eventWidget->value, $formPage->getFrontendUrl());
                 }
 
                 $controllerAdapter->redirect($href);
             }
         }
 
-        return $objForm;
+        return $form;
     }
 
     /**
@@ -245,16 +245,16 @@ class MemberDashboardEventBlogListController extends AbstractContentElementContr
 
         if ($messageAdapter->hasInfo()) {
             $template->set('hasInfoMessage', true);
-            $message = $session->getFlashBag()->get('contao.FE.info');
-            $template->set('infoMessage', $message[0]);
+            $messages = $session->getFlashBag()->get('contao.FE.info');
+            $template->set('infoMessage', $messages[0]);
         }
 
         if ($messageAdapter->hasError()) {
             $template->set('hasErrorMessage', true);
-            $message = $session->getFlashBag()->get('contao.FE.error');
+            $messages = $session->getFlashBag()->get('contao.FE.error');
 
-            $template->set('errorMessage', $message[0]);
-            $template->set('errorMessages', $message);
+            $template->set('errorMessage', $messages[0]);
+            $template->set('errorMessages', $messages);
         }
 
         $messageAdapter->reset();
