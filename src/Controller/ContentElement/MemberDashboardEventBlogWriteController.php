@@ -115,7 +115,7 @@ class MemberDashboardEventBlogWriteController extends AbstractContentElementCont
 
     public static function getFormFieldConfig(string $fieldName): array
     {
-        $arrFormFieldConfig = [
+        $fieldConfigs = [
             'title' => [
                 'decodeEntities' => true,
                 'mandatory' => true,
@@ -165,7 +165,7 @@ class MemberDashboardEventBlogWriteController extends AbstractContentElementCont
             ],
         ];
 
-        return $arrFormFieldConfig[$fieldName];
+        return $fieldConfigs[$fieldName];
     }
 
     /**
@@ -203,9 +203,9 @@ class MemberDashboardEventBlogWriteController extends AbstractContentElementCont
             return $template->getResponse();
         }
 
-        $objEvent = $calendarEventsModelAdapter->findById($inputAdapter->get('eventId'));
+        $event = $calendarEventsModelAdapter->findById($inputAdapter->get('eventId'));
 
-        if (null === $objEvent) {
+        if (null === $event) {
             $template->set('showDashboard', false);
             $messageAdapter->addError($this->translator->trans('ERR.md_write_event_blog_eventNotFound', [$inputAdapter->get('eventId')], 'contao_default'));
 
@@ -215,10 +215,10 @@ class MemberDashboardEventBlogWriteController extends AbstractContentElementCont
         }
 
         // Check if blog already exists
-        $objBlog = CalendarEventsBlogModel::findOneBySacMemberIdAndEventId($this->user->sacMemberId, $objEvent->id);
+        $blog = CalendarEventsBlogModel::findOneBySacMemberIdAndEventId($this->user->sacMemberId, $event->id);
 
-        if (null === $objBlog) {
-            if ($objEvent->endDate + $model->eventBlogTimeSpanForCreatingNew * 24 * 60 * 60 < time()) {
+        if (null === $blog) {
+            if ($event->endDate + $model->eventBlogTimeSpanForCreatingNew * 24 * 60 * 60 < time()) {
                 // Do not allow blogging for old events
                 $template->set('showDashboard', false);
                 $messageAdapter->addError($this->translator->trans('ERR.md_write_event_blog_createBlogDeadlineExpired', [], 'contao_default'));
@@ -229,26 +229,26 @@ class MemberDashboardEventBlogWriteController extends AbstractContentElementCont
             }
 
             if (!$messageAdapter->hasError()) {
-                $blnAllow = false;
-                $intStartDateMin = $model->eventBlogTimeSpanForCreatingNew > 0 ? time() - $model->eventBlogTimeSpanForCreatingNew * 24 * 3600 : time();
+                $isAllowed = false;
+                $minStartDate = $model->eventBlogTimeSpanForCreatingNew > 0 ? time() - $model->eventBlogTimeSpanForCreatingNew * 24 * 3600 : time();
 
-                $options = [
-                    'startTstamp' => $intStartDateMin,
+                $queryOptions = [
+                    'startTstamp' => $minStartDate,
                     'endTstamp' => time(),
                     'blnInstructorRole' => true,
                     'blnShowEventsWithParticipationOnly' => true,
                 ];
 
-                $arrAllowedEvents = $calendarEventsMemberModelAdapter->findEventsByMemberId($this->user->id, $options);
+                $allowedEvents = $calendarEventsMemberModelAdapter->findEventsByMemberId($this->user->id, $queryOptions);
 
-                foreach ($arrAllowedEvents as $allowedEvent) {
+                foreach ($allowedEvents as $allowedEvent) {
                     if ((int) $allowedEvent['id'] === (int) $inputAdapter->get('eventId')) {
-                        $blnAllow = true;
+                        $isAllowed = true;
                     }
                 }
 
                 // User has not participated on the event neither as guide nor as participant and is not allowed to write a report
-                if (!$blnAllow) {
+                if (!$isAllowed) {
                     $template->set('showDashboard', false);
                     $messageAdapter->addError($this->translator->trans('ERR.md_write_event_blog_writingPermissionDenied', [], 'contao_default'));
 
@@ -259,21 +259,21 @@ class MemberDashboardEventBlogWriteController extends AbstractContentElementCont
             }
 
             // Create new
-            $aDates = [];
-            $arrDates = $stringUtilAdapter->deserialize($objEvent->eventDates, true);
+            $eventDates = [];
+            $eventDateRows = $stringUtilAdapter->deserialize($event->eventDates, true);
 
-            foreach ($arrDates as $arrDate) {
-                $aDates[] = $arrDate['new_repeat'];
+            foreach ($eventDateRows as $eventDateRow) {
+                $eventDates[] = $eventDateRow['new_repeat'];
             }
 
-            $set = [
-                'title' => $objEvent->title,
-                'eventTitle' => $objEvent->title,
-                'eventSubstitutionText' => EventExecutionState::STATE_NOT_EXECUTED_LIKE_PREDICTED === $objEvent->executionState && '' !== $objEvent->eventSubstitutionText ? $stringUtilAdapter->substr($objEvent->eventSubstitutionText, 128) : '',
-                'eventStartDate' => $objEvent->startDate,
-                'eventEndDate' => $objEvent->endDate,
-                'organizers' => $objEvent->organizers,
-                'eventDates' => serialize($aDates),
+            $values = [
+                'title' => $event->title,
+                'eventTitle' => $event->title,
+                'eventSubstitutionText' => EventExecutionState::STATE_NOT_EXECUTED_LIKE_PREDICTED === $event->executionState && '' !== $event->eventSubstitutionText ? $stringUtilAdapter->substr($event->eventSubstitutionText, 128) : '',
+                'eventStartDate' => $event->startDate,
+                'eventEndDate' => $event->endDate,
+                'organizers' => $event->organizers,
+                'eventDates' => serialize($eventDates),
                 'authorName' => $this->user->firstname.' '.$this->user->lastname,
                 // tl_member.sacMemberId is NULL if the member has no SAC member id
                 'sacMemberId' => (int) $this->user->sacMemberId,
@@ -282,64 +282,64 @@ class MemberDashboardEventBlogWriteController extends AbstractContentElementCont
                 'dateAdded' => time(),
             ];
 
-            $affected = $this->connection->insert('tl_calendar_events_blog', $set);
+            $affectedRows = $this->connection->insert('tl_calendar_events_blog', $values);
 
             // Set security token for the frontend preview.
-            if ($affected) {
-                $insertId = $this->connection->lastInsertId();
+            if ($affectedRows) {
+                $blogId = $this->connection->lastInsertId();
 
-                $set = [
-                    'securityToken' => md5((string) random_int(100000000, 999999999)).$insertId,
+                $values = [
+                    'securityToken' => md5((string) random_int(100000000, 999999999)).$blogId,
                 ];
 
-                $this->connection->update('tl_calendar_events_blog', $set, ['id' => $insertId]);
+                $this->connection->update('tl_calendar_events_blog', $values, ['id' => $blogId]);
 
-                $objBlog = $calendarEventsBlogModelAdapter->findById($insertId);
+                $blog = $calendarEventsBlogModelAdapter->findById($blogId);
             }
         }
 
-        if (empty($objBlog)) {
+        if (empty($blog)) {
             throw new \Exception('Blog model not found.');
         }
 
         $template->set('request_token', $this->contaoCsrfTokenManager->getDefaultTokenValue());
-        $template->set('event', $objEvent->row);
-        $template->set('eventId', $objEvent->id);
-        $template->set('eventName', $objEvent->title);
-        $template->set('executionState', $objEvent->executionState);
-        $template->set('eventSubstitutionText', $objEvent->eventSubstitutionText);
-        $template->set('youTubeId', $objBlog->youTubeId);
-        $template->set('text', $objBlog->text);
-        $template->set('title', $objBlog->title);
-        $template->set('publishState', (int) $objBlog->publishState);
-        $template->set('eventPeriod', $this->calendarEventsUtil->getEventPeriod($objEvent));
+        $template->set('event', $event->row);
+        $template->set('eventId', $event->id);
+        $template->set('eventName', $event->title);
+        $template->set('executionState', $event->executionState);
+        $template->set('eventSubstitutionText', $event->eventSubstitutionText);
+        $template->set('youTubeId', $blog->youTubeId);
+        $template->set('text', $blog->text);
+        $template->set('title', $blog->title);
+        $template->set('publishState', (int) $blog->publishState);
+        $template->set('eventPeriod', $this->calendarEventsUtil->getEventPeriod($event));
 
         // Get the gallery
-        $template->set('images', $this->getGalleryImages($objBlog));
+        $template->set('images', $this->getGalleryImages($blog));
 
-        if ('' !== $objBlog->tourWaypoints) {
-            $template->set('tourWaypoints', nl2br((string) $objBlog->tourWaypoints));
+        if ('' !== $blog->tourWaypoints) {
+            $template->set('tourWaypoints', nl2br((string) $blog->tourWaypoints));
         }
 
-        if ('' !== $objBlog->tourProfile) {
-            $template->set('tourProfile', nl2br((string) $objBlog->tourProfile));
+        if ('' !== $blog->tourProfile) {
+            $template->set('tourProfile', nl2br((string) $blog->tourProfile));
         }
 
-        if ('' !== $objBlog->tourTechDifficulty) {
-            $template->set('tourTechDifficulty', nl2br((string) $objBlog->tourTechDifficulty));
+        if ('' !== $blog->tourTechDifficulty) {
+            $template->set('tourTechDifficulty', nl2br((string) $blog->tourTechDifficulty));
         }
 
-        if ('' !== $objBlog->tourHighlights) {
-            $template->set('tourHighlights', nl2br((string) $objBlog->tourHighlights));
+        if ('' !== $blog->tourHighlights) {
+            $template->set('tourHighlights', nl2br((string) $blog->tourHighlights));
         }
 
-        if ('' !== $objBlog->tourPublicTransportInfo) {
-            $template->set('tourPublicTransportInfo', nl2br((string) $objBlog->tourPublicTransportInfo));
+        if ('' !== $blog->tourPublicTransportInfo) {
+            $template->set('tourPublicTransportInfo', nl2br((string) $blog->tourPublicTransportInfo));
         }
 
         // Generate forms
-        $template->set('objEventBlogTextAndYoutubeForm', $this->generateTextAndYoutubeForm($objBlog));
-        $template->set('objEventBlogImageUploadForm', $this->generatePictureUploadForm($objBlog, $model));
+        $template->set('objEventBlogTextAndYoutubeForm', $this->generateTextAndYoutubeForm($blog));
+        $template->set('objEventBlogImageUploadForm', $this->generatePictureUploadForm($blog, $model));
 
         // Image dimension and max upload file size restrictions
         $template->set('maxImageWidth', $model->eventBlogMaxImageWidth);
@@ -347,14 +347,14 @@ class MemberDashboardEventBlogWriteController extends AbstractContentElementCont
         $template->set('maxImageFileSize', $model->eventBlogMaxImageFileSize);
 
         // Get the preview link
-        $template->set('previewLink', $this->getPreviewLink($objBlog, $model));
+        $template->set('previewLink', $this->getPreviewLink($blog, $model));
 
         // Twig callable
         $template->set('binToUuid', static fn (string $uuid): string => StringUtil::binToUuid($uuid));
 
         // Check if all images are labeled with a legend and a photographer name
-        if (PublishState::STILL_IN_PROGRESS === (int) $objBlog->publishState) {
-            if (!$this->validateImageUploads($objBlog)) {
+        if (PublishState::STILL_IN_PROGRESS === (int) $blog->publishState) {
+            if (!$this->validateImageUploads($blog)) {
                 $messageAdapter->addInfo($this->translator->trans('ERR.md_write_event_blog_missingImageLegend', [], 'contao_default'));
             }
         }
@@ -368,7 +368,7 @@ class MemberDashboardEventBlogWriteController extends AbstractContentElementCont
     /**
      * @throws \Exception
      */
-    private function getGalleryImages(CalendarEventsBlogModel $objBlog): array
+    private function getGalleryImages(CalendarEventsBlogModel $blog): array
     {
         /** @var Validator $validatorAdapter */
         $validatorAdapter = $this->framework->getAdapter(Validator::class);
@@ -380,30 +380,30 @@ class MemberDashboardEventBlogWriteController extends AbstractContentElementCont
         $filesModelAdapter = $this->framework->getAdapter(FilesModel::class);
 
         $images = [];
-        $arrMultiSRC = $stringUtilAdapter->deserialize($objBlog->multiSRC, true);
+        $imageUuids = $stringUtilAdapter->deserialize($blog->multiSRC, true);
 
-        foreach ($arrMultiSRC as $uuid) {
+        foreach ($imageUuids as $uuid) {
             if ($validatorAdapter->isUuid($uuid)) {
-                $objFiles = $filesModelAdapter->findByUuid($uuid);
+                $fileModel = $filesModelAdapter->findByUuid($uuid);
 
-                if (null !== $objFiles) {
-                    if (is_file($this->projectDir.'/'.$objFiles->path)) {
-                        $objFile = new File($objFiles->path);
+                if (null !== $fileModel) {
+                    if (is_file($this->projectDir.'/'.$fileModel->path)) {
+                        $file = new File($fileModel->path);
 
-                        if ($objFile->isImage) {
-                            $arrMeta = $stringUtilAdapter->deserialize($objFiles->meta, true);
+                        if ($file->isImage) {
+                            $meta = $stringUtilAdapter->deserialize($fileModel->meta, true);
 
                             $images[] = [
-                                'id' => $objFiles->id,
-                                'path' => $objFiles->path,
-                                'uuid' => $objFiles->uuid,
-                                'name' => $objFile->basename,
-                                'singleSRC' => $objFiles->path,
-                                'title' => $stringUtilAdapter->specialchars($objFile->basename),
-                                'filesModel' => $objFiles->current(),
-                                'caption' => $arrMeta[$this->locale]['caption'] ?? '',
-                                'photographer' => $arrMeta[$this->locale]['photographer'] ?? '',
-                                'alt' => $arrMeta[$this->locale]['alt'] ?? '',
+                                'id' => $fileModel->id,
+                                'path' => $fileModel->path,
+                                'uuid' => $fileModel->uuid,
+                                'name' => $file->basename,
+                                'singleSRC' => $fileModel->path,
+                                'title' => $stringUtilAdapter->specialchars($file->basename),
+                                'filesModel' => $fileModel->current(),
+                                'caption' => $meta[$this->locale]['caption'] ?? '',
+                                'photographer' => $meta[$this->locale]['photographer'] ?? '',
+                                'alt' => $meta[$this->locale]['alt'] ?? '',
                             ];
                         }
                     }
@@ -414,7 +414,7 @@ class MemberDashboardEventBlogWriteController extends AbstractContentElementCont
         return array_values($images);
     }
 
-    private function generateTextAndYoutubeForm(CalendarEventsBlogModel $objEventBlogModel): string
+    private function generateTextAndYoutubeForm(CalendarEventsBlogModel $blog): string
     {
         /** @var Controller $controllerAdapter */
         $controllerAdapter = $this->framework->getAdapter(Controller::class);
@@ -422,107 +422,107 @@ class MemberDashboardEventBlogWriteController extends AbstractContentElementCont
         /** @var Input $inputAdapter */
         $inputAdapter = $this->framework->getAdapter(Input::class);
 
-        $objForm = new Form(
+        $form = new Form(
             'form-event-blog-text-and-youTube',
             'POST',
         );
 
         $uri = $this->requestStack->getCurrentRequest()->getUri();
-        $objForm->setAction($uri);
+        $form->setAction($uri);
 
         // Title
-        $objForm->addFormField('title', [
+        $form->addFormField('title', [
             'label' => $this->translator->trans('FORM.md_write_event_blog_title', [], 'contao_default'),
             'inputType' => 'text',
             'eval' => self::getFormFieldConfig('title'),
-            'value' => $this->getTourTitle($objEventBlogModel),
+            'value' => $this->getTourTitle($blog),
         ]);
 
         // Text
-        $objForm->addFormField('text', [
+        $form->addFormField('text', [
             'label' => $this->translator->trans('FORM.md_write_event_blog_text', [self::getFormFieldConfig('text')['maxlength']], 'contao_default'),
             'inputType' => 'textarea',
             'eval' => self::getFormFieldConfig('text'),
-            'value' => (string) $objEventBlogModel->text,
+            'value' => (string) $blog->text,
         ]);
 
-        $objForm->getWidget('text')->addAttribute('data-maxlength', self::getFormFieldConfig('text')['maxlength']);
+        $form->getWidget('text')->addAttribute('data-maxlength', self::getFormFieldConfig('text')['maxlength']);
 
         // Tour waypoints
-        $objForm->addFormField('tourWaypoints', [
+        $form->addFormField('tourWaypoints', [
             'label' => $this->translator->trans('FORM.md_write_event_blog_tourWaypoints', [], 'contao_default'),
             'inputType' => 'textarea',
             'eval' => self::getFormFieldConfig('tourWaypoints'),
-            'value' => $this->getTourWaypoints($objEventBlogModel),
+            'value' => $this->getTourWaypoints($blog),
         ]);
 
         // Tour profile
-        $objForm->addFormField('tourProfile', [
+        $form->addFormField('tourProfile', [
             'label' => $this->translator->trans('FORM.md_write_event_blog_tourProfile', [], 'contao_default'),
             'inputType' => 'textarea',
             'eval' => self::getFormFieldConfig('tourProfile'),
-            'value' => $this->getTourProfile($objEventBlogModel),
+            'value' => $this->getTourProfile($blog),
         ]);
 
         // Tour difficulties
-        $objForm->addFormField('tourTechDifficulty', [
+        $form->addFormField('tourTechDifficulty', [
             'label' => $this->translator->trans('FORM.md_write_event_blog_tourTechDifficulty', [], 'contao_default'),
             'inputType' => 'textarea',
             'eval' => self::getFormFieldConfig('tourTechDifficulty'),
-            'value' => $this->getTourTechDifficulties($objEventBlogModel),
+            'value' => $this->getTourTechDifficulties($blog),
         ]);
 
         // Tour highlights (not mandatory)
-        $objForm->addFormField('tourHighlights', [
+        $form->addFormField('tourHighlights', [
             'label' => $this->translator->trans('FORM.md_write_event_blog_tourHighlights', [], 'contao_default'),
             'inputType' => 'textarea',
             'eval' => self::getFormFieldConfig('tourHighlights'),
-            'value' => (string) $objEventBlogModel->tourHighlights,
+            'value' => (string) $blog->tourHighlights,
         ]);
 
         // Tour public transport info
-        $objForm->addFormField('tourPublicTransportInfo', [
+        $form->addFormField('tourPublicTransportInfo', [
             'label' => $this->translator->trans('FORM.md_write_event_blog_tourPublicTransportInfo', [], 'contao_default'),
             'inputType' => 'textarea',
             'eval' => self::getFormFieldConfig('tourPublicTransportInfo'),
-            'value' => (string) $objEventBlogModel->tourPublicTransportInfo,
+            'value' => (string) $blog->tourPublicTransportInfo,
         ]);
 
         // YouTube ID
-        $objForm->addFormField('youTubeId', [
+        $form->addFormField('youTubeId', [
             'label' => $this->translator->trans('FORM.md_write_event_blog_youTubeId', [], 'contao_default'),
             'inputType' => 'text',
             'eval' => self::getFormFieldConfig('youTubeId'),
-            'value' => (string) $objEventBlogModel->youTubeId,
+            'value' => (string) $blog->youTubeId,
         ]);
 
         // Let's add  a submit button
-        $objForm->addFormField('submitEventReportTextFormBtn', [
+        $form->addFormField('submitEventReportTextFormBtn', [
             'label' => $this->translator->trans('FORM.md_write_event_blog_submit', [], 'contao_default'),
             'inputType' => 'submit',
         ]);
 
         // Bind model
-        $objForm->setBoundModel($objEventBlogModel);
+        $form->setBoundModel($blog);
 
         // validate() also checks whether the form has been submitted
-        if ($objForm->validate() && $inputAdapter->post('FORM_SUBMIT') === $objForm->getFormId()) {
-            $objEventBlogModel->dateAdded = time();
-            $objEventBlogModel->title = (string) $objForm->getWidget('title')->value;
-            $objEventBlogModel->text = (string) $objForm->getWidget('text')->value;
-            $objEventBlogModel->youTubeId = $objForm->getWidget('youTubeId')->value;
-            $objEventBlogModel->tourWaypoints = (string) $objForm->getWidget('tourWaypoints')->value;
-            $objEventBlogModel->tourProfile = (string) $objForm->getWidget('tourProfile')->value;
-            $objEventBlogModel->tourTechDifficulty = (string) $objForm->getWidget('tourTechDifficulty')->value;
-            $objEventBlogModel->tourHighlights = (string) $objForm->getWidget('tourHighlights')->value;
-            $objEventBlogModel->tourPublicTransportInfo = (string) $objForm->getWidget('tourPublicTransportInfo')->value;
-            $objEventBlogModel->save();
+        if ($form->validate() && $inputAdapter->post('FORM_SUBMIT') === $form->getFormId()) {
+            $blog->dateAdded = time();
+            $blog->title = (string) $form->getWidget('title')->value;
+            $blog->text = (string) $form->getWidget('text')->value;
+            $blog->youTubeId = $form->getWidget('youTubeId')->value;
+            $blog->tourWaypoints = (string) $form->getWidget('tourWaypoints')->value;
+            $blog->tourProfile = (string) $form->getWidget('tourProfile')->value;
+            $blog->tourTechDifficulty = (string) $form->getWidget('tourTechDifficulty')->value;
+            $blog->tourHighlights = (string) $form->getWidget('tourHighlights')->value;
+            $blog->tourPublicTransportInfo = (string) $form->getWidget('tourPublicTransportInfo')->value;
+            $blog->save();
 
             $hasErrors = false;
 
             // Check mandatory fields
-            if ('' === $objForm->getWidget('text')->value) {
-                $objForm->getWidget('text')->addError($this->translator->trans('ERR.md_write_event_blog_writeSomethingAboutTheEvent', [], 'contao_default'));
+            if ('' === $form->getWidget('text')->value) {
+                $form->getWidget('text')->addError($this->translator->trans('ERR.md_write_event_blog_writeSomethingAboutTheEvent', [], 'contao_default'));
                 $hasErrors = true;
             }
 
@@ -533,104 +533,104 @@ class MemberDashboardEventBlogWriteController extends AbstractContentElementCont
         }
 
         // Add some Vue.js attributes to the form widgets
-        $this->addAttributesToFormWidgets($objForm);
+        $this->addAttributesToFormWidgets($form);
 
-        return $objForm->generate();
+        return $form->generate();
     }
 
-    private function getTourTitle(CalendarEventsBlogModel $objEventBlogModel): string
+    private function getTourTitle(CalendarEventsBlogModel $blog): string
     {
         $calendarEventsModelAdapter = $this->framework->getAdapter(CalendarEventsModel::class);
         $stringUtilAdapter = $this->framework->getAdapter(StringUtil::class);
 
-        if (!empty($objEventBlogModel->title)) {
-            return $objEventBlogModel->title;
+        if (!empty($blog->title)) {
+            return $blog->title;
         }
 
-        $objEvent = $calendarEventsModelAdapter->findById($objEventBlogModel->eventId);
+        $event = $calendarEventsModelAdapter->findById($blog->eventId);
 
-        if (null !== $objEvent) {
-            return '' !== $objEvent->title ? $stringUtilAdapter->substr($objEvent->title, self::getFormFieldConfig('title')['maxlength']) : '';
+        if (null !== $event) {
+            return '' !== $event->title ? $stringUtilAdapter->substr($event->title, self::getFormFieldConfig('title')['maxlength']) : '';
         }
 
         return '';
     }
 
-    private function getTourWaypoints(CalendarEventsBlogModel $objEventBlogModel): string
+    private function getTourWaypoints(CalendarEventsBlogModel $blog): string
     {
         $calendarEventsModelAdapter = $this->framework->getAdapter(CalendarEventsModel::class);
         $stringUtilAdapter = $this->framework->getAdapter(StringUtil::class);
 
-        if (!empty($objEventBlogModel->tourWaypoints)) {
-            return $objEventBlogModel->tourWaypoints;
+        if (!empty($blog->tourWaypoints)) {
+            return $blog->tourWaypoints;
         }
 
-        $objEvent = $calendarEventsModelAdapter->findById($objEventBlogModel->eventId);
+        $event = $calendarEventsModelAdapter->findById($blog->eventId);
 
-        if (null !== $objEvent) {
-            $maxlength = self::getFormFieldConfig('tourWaypoints')['maxlength'];
+        if (null !== $event) {
+            $maxLength = self::getFormFieldConfig('tourWaypoints')['maxlength'];
 
-            return !empty($objEvent->tourDetailText) ? $stringUtilAdapter->substr($objEvent->tourDetailText, $maxlength) : '';
-        }
-
-        return '';
-    }
-
-    private function getTourProfile(CalendarEventsBlogModel $objEventBlogModel): string
-    {
-        $calendarEventsModelAdapter = $this->framework->getAdapter(CalendarEventsModel::class);
-
-        if (!empty($objEventBlogModel->tourProfile)) {
-            return $objEventBlogModel->tourProfile;
-        }
-
-        $objEvent = $calendarEventsModelAdapter->findById($objEventBlogModel->eventId);
-
-        if (null !== $objEvent) {
-            $arrData = $this->calendarEventsUtil->getTourProfileAsArray($objEvent);
-
-            return implode("\r\n", $arrData);
+            return !empty($event->tourDetailText) ? $stringUtilAdapter->substr($event->tourDetailText, $maxLength) : '';
         }
 
         return '';
     }
 
-    private function getTourTechDifficulties(CalendarEventsBlogModel $objEventBlogModel): string
+    private function getTourProfile(CalendarEventsBlogModel $blog): string
     {
         $calendarEventsModelAdapter = $this->framework->getAdapter(CalendarEventsModel::class);
 
-        if (!empty($objEventBlogModel->tourTechDifficulty)) {
-            return $objEventBlogModel->tourTechDifficulty;
+        if (!empty($blog->tourProfile)) {
+            return $blog->tourProfile;
         }
 
-        $objEvent = $calendarEventsModelAdapter->findById($objEventBlogModel->eventId);
+        $event = $calendarEventsModelAdapter->findById($blog->eventId);
 
-        if (null !== $objEvent) {
-            $arrData = $this->calendarEventsUtil->getTourTechDifficultiesAsArray($objEvent);
+        if (null !== $event) {
+            $items = $this->calendarEventsUtil->getTourProfileAsArray($event);
 
-            if (empty($arrData)) {
+            return implode("\r\n", $items);
+        }
+
+        return '';
+    }
+
+    private function getTourTechDifficulties(CalendarEventsBlogModel $blog): string
+    {
+        $calendarEventsModelAdapter = $this->framework->getAdapter(CalendarEventsModel::class);
+
+        if (!empty($blog->tourTechDifficulty)) {
+            return $blog->tourTechDifficulty;
+        }
+
+        $event = $calendarEventsModelAdapter->findById($blog->eventId);
+
+        if (null !== $event) {
+            $items = $this->calendarEventsUtil->getTourTechDifficultiesAsArray($event);
+
+            if (empty($items)) {
                 return $this->translator->trans('ERR.md_write_event_blog_notSpecified', [], 'contao_default');
             }
 
-            return implode("\r\n", $arrData);
+            return implode("\r\n", $items);
         }
 
         return '';
     }
 
-    private function addAttributesToFormWidgets(Form $objForm): void
+    private function addAttributesToFormWidgets(Form $form): void
     {
-        $widgets = ['title', 'text', 'tourWaypoints'];
+        $widgetNames = ['title', 'text', 'tourWaypoints'];
 
-        foreach ($widgets as $widgetName) {
-            $objForm->getWidget($widgetName)->addAttribute('data-character-limit-indicator', self::getFormFieldConfig($widgetName)['maxlength']);
+        foreach ($widgetNames as $widgetName) {
+            $form->getWidget($widgetName)->addAttribute('data-character-limit-indicator', self::getFormFieldConfig($widgetName)['maxlength']);
         }
     }
 
     /**
      * @throws \Exception
      */
-    private function generatePictureUploadForm(CalendarEventsBlogModel $objEventBlogModel, ContentModel $contentModel): string
+    private function generatePictureUploadForm(CalendarEventsBlogModel $blog, ContentModel $contentModel): string
     {
         /** @var Controller $controllerAdapter */
         $controllerAdapter = $this->framework->getAdapter(Controller::class);
@@ -646,32 +646,32 @@ class MemberDashboardEventBlogWriteController extends AbstractContentElementCont
 
         $logger = System::getContainer()->get('monolog.logger.contao');
 
-        $fs = new Filesystem();
+        $filesystem = new Filesystem();
 
-        $destDir = Path::join($this->projectDir, $this->eventBlogAssetDir, (string) $objEventBlogModel->id);
+        $targetDir = Path::join($this->projectDir, $this->eventBlogAssetDir, (string) $blog->id);
 
-        if (!is_dir($destDir)) {
-            $fs->mkdir($destDir);
+        if (!is_dir($targetDir)) {
+            $filesystem->mkdir($targetDir);
         }
 
-        $dbafsAdapter->addResource(Path::makeRelative($destDir, $this->projectDir));
+        $dbafsAdapter->addResource(Path::makeRelative($targetDir, $this->projectDir));
 
-        if (!is_dir($destDir)) {
+        if (!is_dir($targetDir)) {
             throw new \Exception($this->translator->trans('ERR.md_write_event_blog_uploadDirNotFound', [], 'contao_default'));
         }
 
-        $objForm = new Form(
+        $form = new Form(
             'form-event-blog-picture-upload',
             'POST',
         );
 
         $uri = $this->requestStack->getCurrentRequest()->getUri();
-        $objForm->setAction($uri);
+        $form->setAction($uri);
 
         $allowedExtensions = ['jpg', 'JPG', 'jpeg', 'JPEG'];
 
         // Add the Filepond uploader to the form
-        $objForm->addFormField('fileUpload', [
+        $form->addFormField('fileUpload', [
             'label' => $this->translator->trans('FORM.md_write_event_blog_imageUpload', [], 'contao_default'),
             'inputType' => FilepondFrontendWidget::TYPE,
             'eval' => [
@@ -696,23 +696,23 @@ class MemberDashboardEventBlogWriteController extends AbstractContentElementCont
         ]);
 
         // Add the submit button to the form
-        $objForm->addFormField('submitImageUploadFormBtn', [
+        $form->addFormField('submitImageUploadFormBtn', [
             'label' => $this->translator->trans('FORM.md_write_event_blog_addImagesToBlog', [], 'contao_default'),
             'inputType' => 'submit',
         ]);
 
         // validate() also checks whether the form has been submitted
-        if ($objForm->validate() && $inputAdapter->post('FORM_SUBMIT') === $objForm->getFormId() && $inputAdapter->post('fileUpload')) {
+        if ($form->validate() && $inputAdapter->post('FORM_SUBMIT') === $form->getFormId() && $inputAdapter->post('fileUpload')) {
             // $_POST['fileUpload'] will contain the transfer keys
-            $arrTransferKeys = (array) $inputAdapter->post('fileUpload');
-            $arrTransferKeys = array_map('base64_decode', $arrTransferKeys);
+            $transferKeys = (array) $inputAdapter->post('fileUpload');
+            $transferKeys = array_map('base64_decode', $transferKeys);
 
             // Filter empty/invalid values
-            $arrTransferKeys = array_filter($arrTransferKeys, static fn ($v) => !empty($v) && \is_string($v) && 0 === strrpos($v, 'filepond_'));
+            $transferKeys = array_filter($transferKeys, static fn ($value) => !empty($value) && \is_string($value) && 0 === strrpos($value, 'filepond_'));
 
-            $arrPaths = array_map(fn ($dir) => Path::join($this->projectDir, $this->tmpPath, $dir), $arrTransferKeys);
+            $uploadDirs = array_map(fn ($transferKey) => Path::join($this->projectDir, $this->tmpPath, $transferKey), $transferKeys);
 
-            if (empty($arrPaths)) {
+            if (empty($uploadDirs)) {
                 $messageAdapter->addInfo(
                     $this->translator->trans(
                         'ERR.md_write_event_noValidImagesSelectedForUpload',
@@ -726,11 +726,11 @@ class MemberDashboardEventBlogWriteController extends AbstractContentElementCont
 
             $finder = new Finder();
             $files = $finder
-                ->in($arrPaths)
+                ->in($uploadDirs)
                 ->files()
                 ->ignoreDotFiles(true)
                 // allow *.jpg, *.JPG, *.jpeg, *.JPEG
-                ->name(array_map(static fn ($v) => '*.'.$v, $allowedExtensions))
+                ->name(array_map(static fn ($value) => '*.'.$value, $allowedExtensions))
             ;
 
             if (!$files->hasResults()) {
@@ -755,10 +755,10 @@ class MemberDashboardEventBlogWriteController extends AbstractContentElementCont
                     $this->imageUploadValidator->validateSize($file, $contentModel->eventBlogMaxImageFileSize);
 
                     // Move file to the target directory, add meta information to the image and append the image to the event blog gallery.
-                    $objFilesModel = $this->imageUploadHandler->moveToTarget($file, $objEventBlogModel, $destDir);
+                    $filesModel = $this->imageUploadHandler->moveToTarget($file, $blog, $targetDir);
 
-                    $this->imageUploadHandler->addMetaData($objFilesModel, $this->user, $this->page);
-                    $this->imageUploadHandler->addUploadedImageToGallery($objFilesModel, $objEventBlogModel);
+                    $this->imageUploadHandler->addMetaData($filesModel, $this->user, $this->page);
+                    $this->imageUploadHandler->addUploadedImageToGallery($filesModel, $blog);
 
                     $messageAdapter->addInfo(
                         $this->translator->trans(
@@ -767,21 +767,21 @@ class MemberDashboardEventBlogWriteController extends AbstractContentElementCont
                             'contao_default',
                         ),
                     );
-                } catch (ImageUploadException $e) {
+                } catch (ImageUploadException $exception) {
                     $logger?->log(
                         LogLevel::ERROR,
-                        $e->getMessage(),
+                        $exception->getMessage(),
                         ['contao' => new ContaoContext(__METHOD__, 'EVENT STORY PICTURE UPLOAD')],
                     );
 
-                    $messageAdapter->addError($e->getTranslatableText());
+                    $messageAdapter->addError($exception->getTranslatableText());
 
                     $this->connection->rollBack();
                     continue;
-                } catch (\Exception $e) {
+                } catch (\Exception $exception) {
                     $logger?->log(
                         LogLevel::ERROR,
-                        $e->getMessage(),
+                        $exception->getMessage(),
                         ['contao' => new ContaoContext(__METHOD__, 'EVENT STORY PICTURE UPLOAD')],
                     );
 
@@ -794,17 +794,17 @@ class MemberDashboardEventBlogWriteController extends AbstractContentElementCont
                 $this->connection->commit();
 
                 // Log
-                $strText = \sprintf('User with username %s has uploaded a new picture ("%s").', $this->user->username, $objFilesModel->path);
-                $logger?->log(LogLevel::INFO, $strText, ['contao' => new ContaoContext(__METHOD__, 'EVENT STORY PICTURE UPLOAD')]);
+                $logMessage = \sprintf('User with username %s has uploaded a new picture ("%s").', $this->user->username, $filesModel->path);
+                $logger?->log(LogLevel::INFO, $logMessage, ['contao' => new ContaoContext(__METHOD__, 'EVENT STORY PICTURE UPLOAD')]);
             }
 
             $controllerAdapter->reload();
         }
 
-        return $objForm->generate();
+        return $form->generate();
     }
 
-    private function getPreviewLink(CalendarEventsBlogModel $objBlog, ContentModel $objContent): string
+    private function getPreviewLink(CalendarEventsBlogModel $blog, ContentModel $contentModel): string
     {
         /** @var PageModel $pageModelAdapter */
         $pageModelAdapter = $this->framework->getAdapter(PageModel::class);
@@ -815,19 +815,19 @@ class MemberDashboardEventBlogWriteController extends AbstractContentElementCont
         // Generate frontend preview link
         $previewLink = '';
 
-        if ($objContent->eventBlogReaderPage > 0) {
-            $objTarget = $pageModelAdapter->findById($objContent->eventBlogReaderPage);
+        if ($contentModel->eventBlogReaderPage > 0) {
+            $readerPage = $pageModelAdapter->findById($contentModel->eventBlogReaderPage);
 
-            if (null !== $objTarget) {
-                $previewLink = $stringUtilAdapter->ampersand($objTarget->getAbsoluteUrl('/'.$objBlog->id));
-                $previewLink = $this->urlParser->addQueryString('securityToken='.$objBlog->securityToken, $previewLink);
+            if (null !== $readerPage) {
+                $previewLink = $stringUtilAdapter->ampersand($readerPage->getAbsoluteUrl('/'.$blog->id));
+                $previewLink = $this->urlParser->addQueryString('securityToken='.$blog->securityToken, $previewLink);
             }
         }
 
         return $previewLink;
     }
 
-    private function validateImageUploads(CalendarEventsBlogModel $objBlog): bool
+    private function validateImageUploads(CalendarEventsBlogModel $blog): bool
     {
         /** @var StringUtil $stringUtilAdapter */
         $stringUtilAdapter = $this->framework->getAdapter(StringUtil::class);
@@ -836,27 +836,27 @@ class MemberDashboardEventBlogWriteController extends AbstractContentElementCont
         $filesModelAdapter = $this->framework->getAdapter(FilesModel::class);
 
         // Check for a valid photographer name an existing image legends
-        if (!empty($objBlog->multiSRC) && !empty($stringUtilAdapter->deserialize($objBlog->multiSRC, true))) {
-            $arrUuids = $stringUtilAdapter->deserialize($objBlog->multiSRC, true);
-            $objFiles = $filesModelAdapter->findMultipleByUuids($arrUuids);
+        if (!empty($blog->multiSRC) && !empty($stringUtilAdapter->deserialize($blog->multiSRC, true))) {
+            $imageUuids = $stringUtilAdapter->deserialize($blog->multiSRC, true);
+            $fileModels = $filesModelAdapter->findMultipleByUuids($imageUuids);
 
-            if (null !== $objFiles) {
-                $blnMissingLegend = false;
-                $blnMissingPhotographerName = false;
+            if (null !== $fileModels) {
+                $isCaptionMissing = false;
+                $isPhotographerMissing = false;
 
-                while ($objFiles->next()) {
-                    $arrMeta = $stringUtilAdapter->deserialize($objFiles->meta, true);
+                while ($fileModels->next()) {
+                    $meta = $stringUtilAdapter->deserialize($fileModels->meta, true);
 
-                    if (!isset($arrMeta[$this->locale]['caption']) || '' === $arrMeta[$this->locale]['caption']) {
-                        $blnMissingLegend = true;
+                    if (!isset($meta[$this->locale]['caption']) || '' === $meta[$this->locale]['caption']) {
+                        $isCaptionMissing = true;
                     }
 
-                    if (!isset($arrMeta[$this->locale]['photographer']) || '' === $arrMeta[$this->locale]['photographer']) {
-                        $blnMissingPhotographerName = true;
+                    if (!isset($meta[$this->locale]['photographer']) || '' === $meta[$this->locale]['photographer']) {
+                        $isPhotographerMissing = true;
                     }
                 }
 
-                if ($blnMissingLegend || $blnMissingPhotographerName) {
+                if ($isCaptionMissing || $isPhotographerMissing) {
                     return false;
                 }
             }
@@ -880,18 +880,18 @@ class MemberDashboardEventBlogWriteController extends AbstractContentElementCont
 
         if ($messageAdapter->hasInfo()) {
             $template->set('hasInfoMessage', true);
-            $arrInfoMsg = $flashBag->get('contao.FE.info');
+            $infoMessages = $flashBag->get('contao.FE.info');
 
-            $template->set('infoMessage', $arrInfoMsg[0]);
-            $template->set('infoMessages', $arrInfoMsg);
+            $template->set('infoMessage', $infoMessages[0]);
+            $template->set('infoMessages', $infoMessages);
         }
 
         if ($messageAdapter->hasError()) {
             $template->set('hasErrorMessage', true);
-            $arrErrMsg = $flashBag->get('contao.FE.error');
+            $errorMessages = $flashBag->get('contao.FE.error');
 
-            $template->set('errorMessage', $arrErrMsg[0]);
-            $template->set('errorMessages', $arrErrMsg);
+            $template->set('errorMessage', $errorMessages[0]);
+            $template->set('errorMessages', $errorMessages);
         }
 
         $messageAdapter->reset();
