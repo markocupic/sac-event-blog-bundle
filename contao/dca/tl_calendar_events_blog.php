@@ -20,7 +20,7 @@ use Markocupic\SacEventBlogBundle\Config\PublishState;
 use Markocupic\SacEventBlogBundle\Controller\ContentElement\MemberDashboardEventBlogWriteController;
 
 $GLOBALS['TL_DCA']['tl_calendar_events_blog'] = [
-    'config'   => [
+    'config' => [
         'dataContainer'    => DC_Table::class,
         'enableVersioning' => true,
         'notCopyable'      => true,
@@ -33,14 +33,14 @@ $GLOBALS['TL_DCA']['tl_calendar_events_blog'] = [
             ],
         ],
     ],
-    'list'     => [
-        'sorting'           => [
+    'list' => [
+        'sorting' => [
             'mode'        => DataContainer::MODE_SORTABLE,
             'fields'      => ['eventStartDate DESC'],
             'panelLayout' => 'filter;sort,search,limit',
         ],
-        'label'             => [
-            'fields'      => [
+        'label' => [
+            'fields' => [
                 'publishState',
                 'checkedByInstructor',
                 'title',
@@ -51,7 +51,7 @@ $GLOBALS['TL_DCA']['tl_calendar_events_blog'] = [
         'global_operations' => [
             'all',
         ],
-        'operations'        => [
+        'operations' => [
             'edit',
             'delete',
             'show',
@@ -68,195 +68,195 @@ $GLOBALS['TL_DCA']['tl_calendar_events_blog'] = [
 		{author_legend},dateAdded,sacMemberId,authorName;
 		{event_legend},eventId,title,eventTitle,eventSubstitutionText,organizers,tourWaypoints,tourProfile,tourTechDifficulty,text,tourHighlights,tourPublicTransportInfo,youTubeId,multiSRC',
     ],
-    'fields'   => [
-        'id'                      => [
+    'fields' => [
+        'id' => [
             'sql' => 'int(10) unsigned NOT NULL auto_increment',
         ],
-        'eventId'                 => [
+        'eventId' => [
             'label'      => &$GLOBALS['TL_LANG']['tl_calendar_events_blog']['eventId'],
             'foreignKey' => 'tl_calendar_events.title',
-            'sql'        => "int(10) unsigned NOT NULL default '0'",
-            'relation'   => ['type' => 'belongsTo', 'load' => 'eager'],
             'eval'       => ['readonly' => true],
+            'relation'   => ['type' => 'belongsTo', 'load' => 'eager'],
+            'sql'        => "int(10) unsigned NOT NULL default '0'",
         ],
-        'tstamp'                  => [
+        'tstamp' => [
             'sql' => "int(10) unsigned NOT NULL default '0'",
         ],
-        'publishState'            => [
-            'filter'    => true,
-            'sort'      => true,
-            'default'   => 1,
+        'publishState' => [
             'exclude'   => true,
-            'reference' => &$GLOBALS['TL_LANG']['tl_calendar_events_blog']['publishStateRef'],
+            'filter'    => true,
             'inputType' => 'select',
             'options'   => [PublishState::STILL_IN_PROGRESS, PublishState::APPROVED_FOR_REVIEW, PublishState::PUBLISHED],
-            'eval'      => ['tl_class' => 'clr', 'submitOnChange' => true],
+            'reference' => &$GLOBALS['TL_LANG']['tl_calendar_events_blog']['publishStateRef'],
+            'default'   => 1,
+            'eval'      => ['submitOnChange' => true, 'tl_class' => 'clr'],
+            'sort'      => true,
             'sql'       => "char(1) NOT NULL default '1'",
         ],
-        'checkedByInstructor'     => [
-            'filter'    => true,
-            'sort'      => true,
-            'default'   => 1,
+        'checkedByInstructor' => [
             'exclude'   => true,
+            'filter'    => true,
             'inputType' => 'checkbox',
-            'eval'      => ['tl_class' => 'clr', 'submitOnChange' => false],
+            'default'   => 1,
+            'eval'      => ['submitOnChange' => false, 'tl_class' => 'clr'],
+            'sort'      => true,
             'sql'       => "char(1) NOT NULL default ''",
         ],
-        'authorName'              => [
-            'filter'    => true,
-            'sorting'   => true,
-            'search'    => true,
+        'authorName' => [
             'exclude'   => true,
+            'search'    => true,
+            'sorting'   => true,
+            'filter'    => true,
             'inputType' => 'text',
-            'eval'      => ['doNotCopy' => true, 'mandatory' => true, 'maxlength' => 255, 'tl_class' => 'w50', 'readonly' => true],
+            'eval'      => ['doNotCopy' => true, 'mandatory' => true, 'maxlength' => 255, 'readonly' => true, 'tl_class' => 'w50'],
             'sql'       => "varchar(255) NOT NULL default ''",
         ],
-        'eventTitle'              => [
-            'filter'    => true,
-            'sorting'   => true,
-            'search'    => true,
+        'eventTitle' => [
             'exclude'   => true,
+            'search'    => true,
+            'sorting'   => true,
+            'filter'    => true,
             'inputType' => 'text',
-            'eval'      => ['doNotCopy' => true, 'mandatory' => true, 'readonly' => true, 'maxlength' => 255, 'tl_class' => 'clr'],
+            'eval'      => ['doNotCopy' => true, 'mandatory' => true, 'maxlength' => 255, 'readonly' => true, 'tl_class' => 'clr'],
             'sql'       => "varchar(255) NOT NULL default ''",
         ],
-        'eventSubstitutionText'   => [
-            'filter'    => true,
-            'sorting'   => true,
+        'eventSubstitutionText' => [
+            'exclude'   => true,
             'search'    => true,
+            'sorting'   => true,
+            'filter'    => true,
             'inputType' => 'textarea',
-            'exclude'   => true,
             // maxlength frontend: 128, backend: + 6
-            'eval'      => ['doNotCopy' => true, 'mandatory' => false, 'readonly' => true, 'rgxp' => 'maxlengthDecoded'.ceil(1.05 * MemberDashboardEventBlogWriteController::getFormFieldConfig('eventSubstitutionText')['maxlength']), 'tl_class' => 'clr'],
-            'sql'       => 'text NULL',
+            'eval' => ['doNotCopy' => true, 'mandatory' => false, 'readonly' => true, 'rgxp' => 'maxlengthDecoded'.ceil(1.05 * MemberDashboardEventBlogWriteController::getFormFieldConfig('eventSubstitutionText')['maxlength']), 'tl_class' => 'clr'],
+            'sql'  => 'text NULL',
         ],
-        'eventStartDate'          => [
+        'eventStartDate' => [
             'sorting' => true,
             'flag'    => DataContainer::SORT_DAY_DESC,
             'sql'     => "int(10) unsigned NOT NULL default '0'",
         ],
-        'eventEndDate'            => [
+        'eventEndDate' => [
             'sql' => "int(10) unsigned NOT NULL default '0'",
         ],
-        'eventDates'              => [
+        'eventDates' => [
             'sql' => 'blob NULL',
         ],
-        'title'                   => [
+        'title' => [
             'exclude'   => true,
-            'inputType' => 'text',
             'search'    => true,
+            'inputType' => 'text',
             'eval'      => ['doNotCopy' => true, 'mandatory' => true, 'maxlength' => 255, 'tl_class' => 'clr'],
             'sql'       => "varchar(255) NOT NULL default ''",
         ],
-        'text'                    => [
+        'text' => [
             'exclude'   => true,
             'search'    => true,
             'inputType' => 'textarea',
             // maxlength frontend: 1700, backend: + 5%
-            'eval'      => ['doNotCopy' => true, 'rgxp' => 'maxlengthDecoded'.ceil(1.05 * MemberDashboardEventBlogWriteController::getFormFieldConfig('text')['maxlength']), 'mandatory' => true, 'tl_class' => 'clr'],
-            'sql'       => 'mediumtext NULL',
+            'eval' => ['doNotCopy' => true, 'mandatory' => true, 'rgxp' => 'maxlengthDecoded'.ceil(1.05 * MemberDashboardEventBlogWriteController::getFormFieldConfig('text')['maxlength']), 'tl_class' => 'clr'],
+            'sql'  => 'mediumtext NULL',
         ],
-        'youTubeId'               => [
-            'filter'    => true,
-            'sort'      => true,
-            'search'    => true,
+        'youTubeId' => [
             'exclude'   => true,
+            'search'    => true,
+            'filter'    => true,
             'inputType' => 'text',
             'eval'      => ['doNotCopy' => true, 'mandatory' => false, 'maxlength' => 11, 'tl_class' => 'clr'],
+            'sort'      => true,
             'sql'       => "varchar(11) NOT NULL default ''",
         ],
-        'sacMemberId'             => [
-            'filter'    => true,
-            'sort'      => true,
-            'search'    => true,
+        'sacMemberId' => [
             'exclude'   => true,
+            'search'    => true,
+            'filter'    => true,
             'inputType' => 'text',
-            'eval'      => ['mandatory' => true, 'doNotShow' => true, 'doNotCopy' => true, 'rgxp' => 'natural', 'maxlength' => 10, 'tl_class' => 'w50', 'readonly' => true],
+            'eval'      => ['doNotCopy' => true, 'doNotShow' => true, 'mandatory' => true, 'maxlength' => 10, 'readonly' => true, 'rgxp' => 'natural', 'tl_class' => 'w50'],
+            'sort'      => true,
             'sql'       => "int(10) unsigned NOT NULL default 0",
         ],
-        'multiSRC'                => [
+        'multiSRC' => [
             'exclude'   => true,
             'inputType' => 'fileTree',
             'eval'      => [
-                'path'       => System::getContainer()->getParameter('sac_event_blog.asset_dir').'/'.Input::get('id'),
                 'doNotCopy'  => true,
-                'isGallery'  => true,
                 'extensions' => 'jpg,jpeg',
-                'multiple'   => true,
                 'fieldType'  => 'checkbox',
                 'files'      => true,
+                'isGallery'  => true,
                 'mandatory'  => false,
+                'multiple'   => true,
+                'path'       => System::getContainer()->getParameter('sac_event_blog.asset_dir').'/'.Input::get('id'),
                 'tl_class'   => 'clr',
             ],
-            'sql'       => 'blob NULL',
+            'sql' => 'blob NULL',
         ],
-        'organizers'              => [
-            'search'     => true,
-            'filter'     => true,
-            'sorting'    => true,
+        'organizers' => [
             'exclude'    => true,
+            'search'     => true,
+            'sorting'    => true,
+            'filter'     => true,
             'inputType'  => 'select',
             'foreignKey' => 'tl_event_organizer.title',
+            'eval'       => ['chosen' => true, 'includeBlankOption' => false, 'mandatory' => true, 'multiple' => true, 'tl_class' => 'clr m12'],
             'relation'   => ['type' => 'hasMany', 'load' => 'lazy'],
-            'eval'       => ['multiple' => true, 'chosen' => true, 'mandatory' => true, 'includeBlankOption' => false, 'tl_class' => 'clr m12'],
             'sql'        => 'blob NULL',
         ],
-        'securityToken'           => [
+        'securityToken' => [
             'sql' => "varchar(255) NOT NULL default ''",
         ],
-        'dateAdded'               => [
-            'default'   => time(),
-            'flag'      => DataContainer::SORT_MONTH_DESC,
-            'sorting'   => true,
+        'dateAdded' => [
             'exclude'   => true,
+            'sorting'   => true,
+            'flag'      => DataContainer::SORT_MONTH_DESC,
             'inputType' => 'text',
-            'eval'      => ['rgxp' => 'date', 'mandatory' => true, 'doNotCopy' => false, 'datepicker' => true, 'tl_class' => 'w50 wizard'],
+            'default'   => time(),
+            'eval'      => ['datepicker' => true, 'doNotCopy' => false, 'mandatory' => true, 'rgxp' => 'date', 'tl_class' => 'w50 wizard'],
             'sql'       => 'int(10) unsigned NOT NULL default 0',
         ],
-        'tourWaypoints'           => [
-            'filter'    => true,
-            'sort'      => true,
-            'search'    => true,
+        'tourWaypoints' => [
             'exclude'   => true,
+            'search'    => true,
+            'filter'    => true,
             'inputType' => 'textarea',
             // maxlength frontend: 300, backend: + 5%
-            'eval'      => ['doNotCopy' => true, 'rgxp' => 'maxlengthDecoded'.ceil(1.05 * MemberDashboardEventBlogWriteController::getFormFieldConfig('tourWaypoints')['maxlength']), 'mandatory' => false, 'tl_class' => 'clr'],
-            'sql'       => 'mediumtext NULL',
+            'eval' => ['doNotCopy' => true, 'mandatory' => false, 'rgxp' => 'maxlengthDecoded'.ceil(1.05 * MemberDashboardEventBlogWriteController::getFormFieldConfig('tourWaypoints')['maxlength']), 'tl_class' => 'clr'],
+            'sort' => true,
+            'sql'  => 'mediumtext NULL',
         ],
-        'tourProfile'             => [
-            'filter'    => true,
-            'sort'      => true,
-            'search'    => true,
+        'tourProfile' => [
             'exclude'   => true,
+            'search'    => true,
+            'filter'    => true,
             'inputType' => 'textarea',
             'eval'      => ['doNotCopy' => true, 'mandatory' => false, 'tl_class' => 'clr'],
+            'sort'      => true,
             'sql'       => 'mediumtext NULL',
         ],
-        'tourTechDifficulty'      => [
-            'filter'    => true,
-            'sort'      => true,
-            'search'    => true,
+        'tourTechDifficulty' => [
             'exclude'   => true,
+            'search'    => true,
+            'filter'    => true,
             'inputType' => 'textarea',
             'eval'      => ['doNotCopy' => true, 'mandatory' => false, 'tl_class' => 'clr'],
+            'sort'      => true,
             'sql'       => 'mediumtext NULL',
         ],
-        'tourHighlights'          => [
-            'filter'    => true,
-            'sort'      => true,
-            'search'    => true,
+        'tourHighlights' => [
             'exclude'   => true,
+            'search'    => true,
+            'filter'    => true,
             'inputType' => 'textarea',
             'eval'      => ['doNotCopy' => true, 'mandatory' => false, 'tl_class' => 'clr'],
+            'sort'      => true,
             'sql'       => 'mediumtext NULL',
         ],
         'tourPublicTransportInfo' => [
-            'filter'    => true,
-            'sort'      => true,
-            'search'    => true,
             'exclude'   => true,
+            'search'    => true,
+            'filter'    => true,
             'inputType' => 'textarea',
             'eval'      => ['doNotCopy' => true, 'mandatory' => false, 'tl_class' => 'clr'],
+            'sort'      => true,
             'sql'       => 'mediumtext NULL',
         ],
     ],

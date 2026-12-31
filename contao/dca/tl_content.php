@@ -28,8 +28,8 @@ $GLOBALS['TL_DCA']['tl_content']['fields']['eventBlogOrganizers'] = [
     'exclude'    => true,
     'inputType'  => 'checkbox',
     'foreignKey' => 'tl_event_organizer.title',
+    'eval'       => ['mandatory' => false, 'multiple' => true, 'tl_class' => 'clr m12'],
     'relation'   => ['type' => 'hasMany', 'load' => 'lazy'],
-    'eval'       => ['multiple' => true, 'mandatory' => false, 'tl_class' => 'clr m12'],
     'sql'        => 'blob NULL',
 ];
 
@@ -38,15 +38,15 @@ $GLOBALS['TL_DCA']['tl_content']['fields']['eventBlogJumpTo'] = [
     'inputType'  => 'pageTree',
     'foreignKey' => 'tl_page.title',
     'eval'       => ['fieldType' => 'radio', 'tl_class' => 'clr'],
-    'sql'        => "int(10) unsigned NOT NULL default 0",
     'relation'   => ['type' => 'hasOne', 'load' => 'lazy'],
+    'sql'        => "int(10) unsigned NOT NULL default 0",
 ];
 
 // The options are provided by Markocupic\SacEventBlogBundle\DataContainer\Content::getEventBlogReaderElementOptions()
 $GLOBALS['TL_DCA']['tl_content']['fields']['eventBlogReaderElement'] = [
     'exclude'   => true,
     'inputType' => 'select',
-    'eval'      => ['mandatory' => true, 'includeBlankOption' => true, 'chosen' => true, 'tl_class' => 'clr'],
+    'eval'      => ['chosen' => true, 'includeBlankOption' => true, 'mandatory' => true, 'tl_class' => 'clr'],
     'sql'       => "int(10) unsigned NOT NULL default 0",
 ];
 
@@ -61,7 +61,7 @@ $GLOBALS['TL_DCA']['tl_content']['fields']['eventBlogTimeSpanForCreatingNew'] = 
     'exclude'   => true,
     'inputType' => 'select',
     'options'   => range(5, 365),
-    'eval'      => ['mandatory' => true, 'includeBlankOption' => false, 'tl_class' => 'clr', 'rgxp' => 'natural'],
+    'eval'      => ['includeBlankOption' => false, 'mandatory' => true, 'rgxp' => 'natural', 'tl_class' => 'clr'],
     'sql'       => "int(10) unsigned NOT NULL default 0",
 ];
 
@@ -69,18 +69,18 @@ $GLOBALS['TL_DCA']['tl_content']['fields']['eventBlogFormJumpTo'] = [
     'exclude'    => true,
     'inputType'  => 'pageTree',
     'foreignKey' => 'tl_page.title',
-    'eval'       => ['mandatory' => true, 'fieldType' => 'radio', 'tl_class' => 'clr'],
-    'sql'        => "int(10) unsigned NOT NULL default 0",
+    'eval'       => ['fieldType' => 'radio', 'mandatory' => true, 'tl_class' => 'clr'],
     'relation'   => ['type' => 'hasOne', 'load' => 'lazy'],
+    'sql'        => "int(10) unsigned NOT NULL default 0",
 ];
 
 $GLOBALS['TL_DCA']['tl_content']['fields']['eventBlogReaderPage'] = [
     'exclude'    => true,
     'inputType'  => 'pageTree',
     'foreignKey' => 'tl_page.title',
-    'eval'       => ['mandatory' => true, 'fieldType' => 'radio', 'tl_class' => 'clr'],
-    'sql'        => "int(10) unsigned NOT NULL default 0",
+    'eval'       => ['fieldType' => 'radio', 'mandatory' => true, 'tl_class' => 'clr'],
     'relation'   => ['type' => 'hasOne', 'load' => 'lazy'],
+    'sql'        => "int(10) unsigned NOT NULL default 0",
 ];
 
 $GLOBALS['TL_DCA']['tl_content']['fields']['eventBlogMaxImageWidth'] = [
@@ -111,7 +111,7 @@ $GLOBALS['TL_DCA']['tl_content']['fields']['eventBlogOnPublishNotification'] = [
     'exclude'    => true,
     'inputType'  => 'select',
     'foreignKey' => 'tl_nc_notification.title',
-    'eval'       => ['mandatory' => true, 'includeBlankOption' => true, 'chosen' => true, 'tl_class' => 'clr'],
-    'sql'        => "int(10) unsigned NOT NULL default 0",
+    'eval'       => ['chosen' => true, 'includeBlankOption' => true, 'mandatory' => true, 'tl_class' => 'clr'],
     'relation'   => ['type' => 'hasOne', 'load' => 'lazy'],
+    'sql'        => "int(10) unsigned NOT NULL default 0",
 ];
