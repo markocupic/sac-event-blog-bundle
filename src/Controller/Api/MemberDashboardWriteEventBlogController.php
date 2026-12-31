@@ -80,6 +80,7 @@ class MemberDashboardWriteEventBlogController extends AbstractController
         $this->framework->initialize();
 
         $user = $this->getFrontendUser();
+
         $this->checkIsXmlHttpRequest($request);
 
         // Adapters
@@ -239,6 +240,7 @@ class MemberDashboardWriteEventBlogController extends AbstractController
         $this->framework->initialize();
 
         $user = $this->getFrontendUser();
+
         $this->checkIsXmlHttpRequest($request);
 
         // Adapters
@@ -296,6 +298,7 @@ class MemberDashboardWriteEventBlogController extends AbstractController
         $this->framework->initialize();
 
         $user = $this->getFrontendUser();
+
         $this->checkIsXmlHttpRequest($request);
 
         // Adapters
@@ -380,6 +383,7 @@ class MemberDashboardWriteEventBlogController extends AbstractController
         $this->framework->initialize();
 
         $user = $this->getFrontendUser();
+
         $this->checkIsXmlHttpRequest($request);
 
         // Adapters
@@ -425,6 +429,7 @@ class MemberDashboardWriteEventBlogController extends AbstractController
         $this->framework->initialize();
 
         $user = $this->getFrontendUser();
+
         $this->checkIsXmlHttpRequest($request);
 
         // Adapters
