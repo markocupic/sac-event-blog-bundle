@@ -31,6 +31,7 @@ use Doctrine\DBAL\Types\Types;
 use Markocupic\SacEventBlogBundle\Config\PublishState;
 use Markocupic\SacEventBlogBundle\Model\CalendarEventsBlogModel;
 use Markocupic\SacEventBlogBundle\NotificationType\OnNewEventBlogNotificationType;
+use Markocupic\SacEventBlogBundle\Util\ImageMetaEncoder;
 use Markocupic\SacEventToolBundle\Image\RotateImage;
 use Markocupic\SacEventToolBundle\Model\EventOrganizerModel;
 use Markocupic\SacEventToolBundle\Model\UserRoleModel;
@@ -50,6 +51,10 @@ use Terminal42\NotificationCenterBundle\NotificationCenter;
 
 class MemberDashboardWriteEventBlogController extends AbstractController
 {
+    private const MAX_LENGTH_CAPTION = 500;
+
+    private const MAX_LENGTH_PHOTOGRAPHER = 128;
+
     /**
      * Handles ajax requests.
      * Allow if ...
@@ -68,6 +73,7 @@ class MemberDashboardWriteEventBlogController extends AbstractController
         private readonly NotificationCenter $notificationCenter,
         private readonly string $projectDir,
         private readonly string $locale,
+        private readonly ImageMetaEncoder $imageMetaEncoder = new ImageMetaEncoder(),
     ) {
     }
 
@@ -396,25 +402,17 @@ class MemberDashboardWriteEventBlogController extends AbstractController
             if (null !== $file) {
                 $meta = $stringUtilAdapter->deserialize($file->meta, true);
 
-                if (!isset($meta[$this->locale]['caption'])) {
-                    $caption = '';
-                } else {
-                    $caption = $meta[$this->locale]['caption'];
-                }
+                // The meta data is stored encoded (see setCaptionAction)
+                $caption = $this->imageMetaEncoder->decode($meta[$this->locale]['caption'] ?? '');
+                $photographer = $this->imageMetaEncoder->decode($meta[$this->locale]['photographer'] ?? '');
 
-                if (!isset($meta[$this->locale]['photographer'])) {
-                    $photographer = $user->firstname.' '.$user->lastname;
-                } else {
-                    $photographer = $meta[$this->locale]['photographer'];
-
-                    if ('' === $photographer) {
-                        $photographer = $user->firstname.' '.$user->lastname;
-                    }
+                if ('' === $photographer) {
+                    $photographer = $this->imageMetaEncoder->decode($user->firstname.' '.$user->lastname);
                 }
 
                 return new JsonResponse([
                     'status' => 'success',
-                    'caption' => html_entity_decode((string) $caption),
+                    'caption' => $caption,
                     'photographer' => $photographer,
                 ]);
             }
@@ -453,8 +451,15 @@ class MemberDashboardWriteEventBlogController extends AbstractController
                     ];
                 }
 
-                $meta[$this->locale]['caption'] = $this->sanitizeCaption($request->request->get('caption'));
-                $meta[$this->locale]['photographer'] = $this->sanitizeCaption($request->request->get('photographer'), 128) ?: $user->firstname.' '.$user->lastname;
+                // Encode the input the same way Contao does
+                $post = $request->request->all();
+
+                $meta[$this->locale]['caption'] = $this->imageMetaEncoder->encode($post['caption'] ?? '', self::MAX_LENGTH_CAPTION);
+                $meta[$this->locale]['photographer'] = $this->imageMetaEncoder->encode($post['photographer'] ?? '', self::MAX_LENGTH_PHOTOGRAPHER);
+
+                if ('' === $meta[$this->locale]['photographer']) {
+                    $meta[$this->locale]['photographer'] = $this->imageMetaEncoder->encode($this->imageMetaEncoder->decode($user->firstname.' '.$user->lastname), self::MAX_LENGTH_PHOTOGRAPHER);
+                }
 
                 $file->meta = serialize($meta);
                 $file->save();
@@ -542,15 +547,6 @@ class MemberDashboardWriteEventBlogController extends AbstractController
     /**
      * Captions are plain text: no HTML and no insert tags.
      */
-    private function sanitizeCaption(mixed $value, int $maxLength = 500): string
-    {
-        $stringUtilAdapter = $this->framework->getAdapter(StringUtil::class);
-
-        $value = trim(strip_tags($stringUtilAdapter->stripInsertTags((string) $value)));
-
-        return mb_substr($value, 0, $maxLength);
-    }
-
     private function checkIsXmlHttpRequest(Request $request): void
     {
         if (!$request->isXmlHttpRequest()) {
