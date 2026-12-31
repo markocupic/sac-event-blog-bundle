@@ -88,15 +88,15 @@ class EventBlogReaderController extends AbstractContentElementController
             }
 
             if (!empty($inputAdapter->get('securityToken'))) {
-                $arrColumns = ['tl_calendar_events_blog.securityToken = ?', 'tl_calendar_events_blog.id = ?'];
-                $arrValues = [$inputAdapter->get('securityToken'), $inputAdapter->get('items')];
+                $columns = ['tl_calendar_events_blog.securityToken = ?', 'tl_calendar_events_blog.id = ?'];
+                $values = [$inputAdapter->get('securityToken'), $inputAdapter->get('items')];
                 $this->isPreviewMode = true;
             } else {
-                $arrColumns = ['tl_calendar_events_blog.publishState = ?', 'tl_calendar_events_blog.id = ?'];
-                $arrValues = [PublishState::PUBLISHED, $inputAdapter->get('items')];
+                $columns = ['tl_calendar_events_blog.publishState = ?', 'tl_calendar_events_blog.id = ?'];
+                $values = [PublishState::PUBLISHED, $inputAdapter->get('items')];
             }
 
-            $this->blog = $this->framework->getAdapter(CalendarEventsBlogModel::class)->findOneBy($arrColumns, $arrValues);
+            $this->blog = $this->framework->getAdapter(CalendarEventsBlogModel::class)->findOneBy($columns, $values);
 
             if (null === $this->blog) {
                 throw new PageNotFoundException('Page not found: '.$request->getUri());
@@ -119,15 +119,15 @@ class EventBlogReaderController extends AbstractContentElementController
         $template->set('binToUuid', static fn (string $uuid): string => StringUtil::binToUuid($uuid));
 
         // Fallback if author is no more findable in tl_member
-        $objAuthor = $this->framework->getAdapter(MemberModel::class)->findOneBySacMemberId($this->blog->sacMemberId);
+        $author = $this->framework->getAdapter(MemberModel::class)->findOneBySacMemberId($this->blog->sacMemberId);
 
         // Respect privacy and do not show the author name, if an author (frontend user) has deleted his account
-        $template->set('authorName', null !== $objAuthor ? $objAuthor->firstname.' '.$objAuthor->lastname : 'Unbekannt');
+        $template->set('authorName', null !== $author ? $author->firstname.' '.$author->lastname : 'Unbekannt');
 
-        // !!! $objEvent can be NULL, if the related event no more exists
-        $objEvent = $this->framework->getAdapter(CalendarEventsModel::class)->findById($this->blog->eventId);
+        // !!! $event can be NULL, if the related event no more exists
+        $event = $this->framework->getAdapter(CalendarEventsModel::class)->findById($this->blog->eventId);
 
-        $template->set('event', null !== $objEvent ? $objEvent->row() : []);
+        $template->set('event', null !== $event ? $event->row() : []);
         $template->set('blog', $this->blog->row());
 
         if (!$this->isPreviewMode) {
@@ -178,34 +178,34 @@ class EventBlogReaderController extends AbstractContentElementController
         // tour tech. difficulty
         $template->set('tourTechDifficulty', $this->blog->tourTechDifficulty ?? '');
 
-        if (null !== $objEvent) {
+        if (null !== $event) {
             // tour instructors
-            $arrTourInstructors = $this->calendarEventsUtil->getInstructorNamesAsArray($objEvent);
+            $instructorNames = $this->calendarEventsUtil->getInstructorNamesAsArray($event);
 
-            if (!empty($arrTourInstructors)) {
-                $template->set('tourInstructors', implode(', ', $arrTourInstructors));
+            if (!empty($instructorNames)) {
+                $template->set('tourInstructors', implode(', ', $instructorNames));
             }
 
             // tour types
-            $arrTourTypes = $this->calendarEventsUtil->getTourTypesAsArray($objEvent, 'title');
+            $tourTypes = $this->calendarEventsUtil->getTourTypesAsArray($event, 'title');
 
-            if (!empty($arrTourTypes)) {
-                $template->set('tourTypes', implode(', ', $arrTourTypes));
+            if (!empty($tourTypes)) {
+                $template->set('tourTypes', implode(', ', $tourTypes));
             }
 
             // event dates
-            $template->set('eventDates', $this->calendarEventsUtil->getEventPeriod($objEvent, 'd.m.Y', false));
+            $template->set('eventDates', $this->calendarEventsUtil->getEventPeriod($event, 'd.m.Y', false));
 
-            if (empty($template->get('tourTechDifficulty')) && !empty($objEvent->tourTechDifficulty)) {
-                $arrTourTechDiff = $this->calendarEventsUtil->getTourTechDifficultiesAsArray($objEvent);
-                $template->set('tourTechDifficulty', !empty($arrTourTechDiff) ? implode(', ', $arrTourTechDiff) : null);
+            if (empty($template->get('tourTechDifficulty')) && !empty($event->tourTechDifficulty)) {
+                $tourTechDifficulties = $this->calendarEventsUtil->getTourTechDifficultiesAsArray($event);
+                $template->set('tourTechDifficulty', !empty($tourTechDifficulties) ? implode(', ', $tourTechDifficulties) : null);
             }
 
             // event organizers
-            $arrEventOrganizers = $this->calendarEventsUtil->getEventOrganizersAsArray($objEvent);
+            $organizerNames = $this->calendarEventsUtil->getEventOrganizersAsArray($event);
 
-            if (!empty($arrEventOrganizers)) {
-                $template->set('eventOrganizers', implode(', ', $arrEventOrganizers));
+            if (!empty($organizerNames)) {
+                $template->set('eventOrganizers', implode(', ', $organizerNames));
             }
         } else {
             // The related event no longer exists: use the event dates stored in the blog
@@ -244,31 +244,31 @@ class EventBlogReaderController extends AbstractContentElementController
     private function getQrCodeFromUrl(string $url): string|null
     {
         // Generate QR code folder
-        $objFolder = new Folder('system/eventblogqrcodes');
+        $qrCodeFolder = new Folder('system/eventblogqrcodes');
 
         // Get the web directory as relative path --> public (or web)
         $webDir = Path::join($this->projectDir, 'public');
 
         // Symlink (path: 'system/eventblogqrcodes', link: 'public/system/eventblogqrcodes')
-        SymlinkUtil::symlink($objFolder->path, $webDir.'/'.$objFolder->path, $this->projectDir);
+        SymlinkUtil::symlink($qrCodeFolder->path, $webDir.'/'.$qrCodeFolder->path, $this->projectDir);
 
         // Generate path
-        $filepath = \sprintf($objFolder->path.'/eventBlogQRcode_%s.png', md5($url));
+        $qrCodePath = \sprintf($qrCodeFolder->path.'/eventBlogQRcode_%s.png', md5($url));
 
         // Defaults
-        $opt = [
+        $qrCodeSettings = [
             'version' => 8,
             'scale' => 4,
             'outputType' => QRCode::OUTPUT_IMAGE_PNG,
             'eccLevel' => QRCode::ECC_L,
-            'cachefile' => $filepath,
+            'cachefile' => $qrCodePath,
         ];
 
-        $options = new QROptions($opt);
+        $qrOptions = new QROptions($qrCodeSettings);
 
         // Generate QR code and return the image path
-        if ((new QRCode($options))->render($url, $filepath)) {
-            return $filepath;
+        if ((new QRCode($qrOptions))->render($url, $qrCodePath)) {
+            return $qrCodePath;
         }
 
         return null;
