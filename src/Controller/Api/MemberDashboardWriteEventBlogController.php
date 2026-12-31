@@ -85,7 +85,6 @@ class MemberDashboardWriteEventBlogController extends AbstractController
         // Adapters
         $filesModelAdapter = $this->framework->getAdapter(FilesModel::class);
         $calendarEventsModelAdapter = $this->framework->getAdapter(CalendarEventsModel::class);
-        $calendarEventsBlogModelAdapter = $this->framework->getAdapter(CalendarEventsBlogModel::class);
         $stringUtilAdapter = $this->framework->getAdapter(StringUtil::class);
         $userModelAdapter = $this->framework->getAdapter(UserModel::class);
         $userRoleModelAdapter = $this->framework->getAdapter(UserRoleModel::class);
@@ -107,20 +106,11 @@ class MemberDashboardWriteEventBlogController extends AbstractController
             return new JsonResponse(['status' => 'error']);
         }
 
-        $blogId = $this->connection->fetchOne(
-            'SELECT id FROM tl_calendar_events_blog WHERE sacMemberId = ? AND eventId = ? AND publishState < ?',
-            [
-                $user->sacMemberId,
-                $request->request->get('eventId'),
-                PublishState::PUBLISHED,
-            ],
-        );
+        $blog = $this->findEditableBlog($user, $request->request->get('eventId'));
 
-        if (!$blogId) {
+        if (null === $blog) {
             return new JsonResponse(['status' => 'error']);
         }
-
-        $blog = $calendarEventsBlogModelAdapter->findById($blogId);
 
         // Check for a valid photographer name an existing image legends
         if (!empty($blog->multiSRC) && !empty($stringUtilAdapter->deserialize($blog->multiSRC, true))) {
@@ -252,27 +242,17 @@ class MemberDashboardWriteEventBlogController extends AbstractController
         $this->checkIsXmlHttpRequest($request);
 
         // Adapters
-        $calendarEventsBlogModelAdapter = $this->framework->getAdapter(CalendarEventsBlogModel::class);
         $stringUtilAdapter = $this->framework->getAdapter(StringUtil::class);
 
         if (!$request->request->get('uuids') || !$request->request->get('eventId')) {
             return new JsonResponse(['status' => 'error']);
         }
 
-        $blogId = $this->connection->fetchOne(
-            'SELECT id FROM tl_calendar_events_blog WHERE sacMemberId = ? AND eventId = ? AND publishState < ?',
-            [
-                $user->sacMemberId,
-                $request->request->get('eventId'),
-                PublishState::PUBLISHED,
-            ],
-        );
+        $blog = $this->findEditableBlog($user, $request->request->get('eventId'));
 
-        if (!$blogId) {
+        if (null === $blog) {
             return new JsonResponse(['status' => 'error']);
         }
-
-        $blog = $calendarEventsBlogModelAdapter->findById($blogId);
 
         $validatorAdapter = $this->framework->getAdapter(Validator::class);
 
@@ -319,7 +299,6 @@ class MemberDashboardWriteEventBlogController extends AbstractController
         $this->checkIsXmlHttpRequest($request);
 
         // Adapters
-        $calendarEventsBlogModelAdapter = $this->framework->getAdapter(CalendarEventsBlogModel::class);
         $stringUtilAdapter = $this->framework->getAdapter(StringUtil::class);
         $filesModelAdapter = $this->framework->getAdapter(FilesModel::class);
         $validatorAdapter = $this->framework->getAdapter(Validator::class);
@@ -328,20 +307,11 @@ class MemberDashboardWriteEventBlogController extends AbstractController
             return new JsonResponse(['status' => 'error']);
         }
 
-        $blogId = $this->connection->fetchOne(
-            'SELECT id FROM tl_calendar_events_blog WHERE sacMemberId = ? AND eventId = ? AND publishState < ?',
-            [
-                $user->sacMemberId,
-                $request->request->get('eventId'),
-                PublishState::PUBLISHED,
-            ],
-        );
+        $blog = $this->findEditableBlog($user, $request->request->get('eventId'));
 
-        if (!$blogId) {
+        if (null === $blog) {
             return new JsonResponse(['status' => 'error']);
         }
-
-        $blog = $calendarEventsBlogModelAdapter->findById($blogId);
 
         $currentUuids = $stringUtilAdapter->deserialize($blog->multiSRC, true);
         $uuid = $request->request->get('uuid');
@@ -503,6 +473,28 @@ class MemberDashboardWriteEventBlogController extends AbstractController
         }
 
         return $user;
+    }
+
+    /**
+     * Returns the report of the member for the given event, if it can still be
+     * edited (not published yet).
+     */
+    private function findEditableBlog(FrontendUser $user, mixed $eventId): CalendarEventsBlogModel|null
+    {
+        if (empty($user->sacMemberId) || !is_numeric($eventId)) {
+            return null;
+        }
+
+        $blogId = $this->connection->fetchOne(
+            'SELECT id FROM tl_calendar_events_blog WHERE sacMemberId = ? AND eventId = ? AND publishState < ?',
+            [$user->sacMemberId, (int) $eventId, PublishState::PUBLISHED],
+        );
+
+        if (false === $blogId) {
+            return null;
+        }
+
+        return $this->framework->getAdapter(CalendarEventsBlogModel::class)->findById($blogId);
     }
 
     /**
