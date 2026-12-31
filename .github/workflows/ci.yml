@@ -17,13 +17,14 @@ jobs:
                 uses: shivammathur/setup-php@v2
                 with:
                     php-version: 8.4
+                    extensions: dom, fileinfo, filter, gd, hash, intl, json, mbstring, pcre, pdo_mysql, zlib
                     coverage: none
 
             -   name: Checkout
                 uses: actions/checkout@v4
 
-            -   name: Install ecs
-                run: composer update --working-dir=tools/ecs --no-interaction --no-progress
+            -   name: Install the dependencies
+                run: composer update --no-interaction --no-progress
 
             -   name: Check the coding style
                 run: composer cs-check

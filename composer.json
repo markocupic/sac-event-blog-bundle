@@ -52,7 +52,8 @@
     },
     "require-dev": {
         "contao/manager-plugin": "^2.12",
-        "contao/test-case": "^5.3 || ^6.0"
+        "contao/test-case": "^5.3 || ^6.0",
+        "markocupic/easy-coding-standard": "^13.1"
     },
     "conflict": {
         "contao/manager-plugin": "<2.0 || >=3.0"
@@ -74,13 +75,14 @@
         "allow-plugins": {
             "contao-components/installer": false,
             "contao/manager-plugin": false,
+            "dealerdirect/phpcodesniffer-composer-installer": true,
             "markocupic/composer-file-copier-plugin": false,
             "php-http/discovery": false
         }
     },
     "scripts": {
-        "cs-fixer": "@php tools/ecs/vendor/bin/ecs check --config tools/ecs/config/default.php --fix --ansi",
-        "cs-check": "@php tools/ecs/vendor/bin/ecs check --config tools/ecs/config/default.php --ansi",
+        "cs-fixer": "@php vendor/bin/ecs check --config tools/ecs/config/default.php --fix --ansi",
+        "cs-check": "@php vendor/bin/ecs check --config tools/ecs/config/default.php --ansi",
         "phpstan": "@php tools/phpstan/vendor/bin/phpstan analyse src tests",
         "unit-tests": "@php vendor/bin/phpunit --colors=always"
     }
