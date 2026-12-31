@@ -20,40 +20,50 @@ use PHPUnit\Framework\TestCase;
 
 final class ImageMetaEncoderTest extends TestCase
 {
+    /**
+     * @dataProvider provideValues
+     */
     #[DataProvider('provideValues')]
-    public function testEncodesTheValueTheContaoWay(string $input, string $encoded): void
+    public function testEncodesTheValueTheContaoWay(string $input, string $encoded, string $decoded): void
     {
         $this->assertSame($encoded, (new ImageMetaEncoder())->encode($input, 500));
     }
 
+    /**
+     * @dataProvider provideValues
+     */
     #[DataProvider('provideValues')]
-    public function testDecodesTheStoredValue(string $input, string $encoded, string|null $decoded = null): void
+    public function testDecodesTheStoredValue(string $input, string $encoded, string $decoded): void
     {
-        $this->assertSame($decoded ?? $input, (new ImageMetaEncoder())->decode($encoded));
+        $this->assertSame($decoded, (new ImageMetaEncoder())->decode($encoded));
     }
 
+    /**
+     * @return iterable<string, array{string, string, string}> Input, stored value, decoded value
+     */
     public static function provideValues(): iterable
     {
-        yield 'plain text' => ['Gipfelgrat am Pilatus', 'Gipfelgrat am Pilatus'];
+        yield 'plain text' => ['Gipfelgrat am Pilatus', 'Gipfelgrat am Pilatus', 'Gipfelgrat am Pilatus'];
 
-        yield 'umlauts and ampersand are not touched' => ['Znüni & Zvieri', 'Znüni & Zvieri'];
+        yield 'umlauts and ampersand are not touched' => ['Znüni & Zvieri', 'Znüni & Zvieri', 'Znüni & Zvieri'];
 
-        yield 'less-than sign does not truncate the text' => ['Höhe < 3000 m', 'Höhe &#60; 3000 m'];
+        yield 'less-than sign does not truncate the text' => ['Höhe < 3000 m', 'Höhe &#60; 3000 m', 'Höhe < 3000 m'];
 
-        yield 'apostrophe' => ["Foto: O'Brien", 'Foto: O&#39;Brien'];
+        yield 'apostrophe' => ["Foto: O'Brien", 'Foto: O&#39;Brien', "Foto: O'Brien"];
 
-        yield 'quotes and brackets' => ['Die "Schlüsselstelle" (T4)', 'Die &#34;Schlüsselstelle&#34; &#40;T4&#41;'];
+        yield 'quotes and brackets' => ['Die "Schlüsselstelle" (T4)', 'Die &#34;Schlüsselstelle&#34; &#40;T4&#41;', 'Die "Schlüsselstelle" (T4)'];
 
         yield 'html is encoded, not executed' => [
             '<script>alert(1)</script>',
             '&#60;script&#62;alert&#40;1&#41;&#60;/script&#62;',
+            '<script>alert(1)</script>',
         ];
 
         yield 'insert tags are removed' => ['Hallo {{env::host}} Welt', 'Hallo  Welt', 'Hallo  Welt'];
 
         yield 'nested insert tags are removed' => ['Hallo {{a::{{b}}}}', 'Hallo', 'Hallo'];
 
-        yield 'incomplete insert tags are encoded' => ['Hallo {{env::host', 'Hallo &#123;&#123;env::host'];
+        yield 'incomplete insert tags are encoded' => ['Hallo {{env::host', 'Hallo &#123;&#123;env::host', 'Hallo {{env::host'];
 
         yield 'surrounding whitespace is removed' => ['  Abstieg  ', 'Abstieg', 'Abstieg'];
     }
