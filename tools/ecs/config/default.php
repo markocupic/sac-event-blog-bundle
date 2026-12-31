@@ -23,8 +23,6 @@ return ECSConfig::configure()
 		'*.jpeg',
 		'*.png',
 		'*.ttf',
-		// The DCA files are checked with dca.php (aligned double arrows)
-		'*/contao/dca/*',
 		\Contao\EasyCodingStandard\Fixer\CommentLengthFixer::class          => ['*.php'],
 		\PhpCsFixer\Fixer\Whitespace\MethodChainingIndentationFixer::class  => [
 			'*/DependencyInjection/Configuration.php',

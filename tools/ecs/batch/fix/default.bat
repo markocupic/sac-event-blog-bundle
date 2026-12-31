@@ -6,6 +6,5 @@ cd..
 cd..
 
 call ../../../vendor\bin\ecs check src contao --fix --config tools/ecs/config/default.php
-call ../../../vendor\bin\ecs check contao/dca --fix --config tools/ecs/config/dca.php
 
 cd tools/ecs/batch/fix
