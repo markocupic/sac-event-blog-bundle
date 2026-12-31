@@ -49,10 +49,11 @@ final class ImageMetaEncoderTest extends TestCase
             '&#60;script&#62;alert&#40;1&#41;&#60;/script&#62;',
         ];
 
-        yield 'insert tags are encoded' => [
-            'Hallo {{env::host}}',
-            'Hallo &#123;&#123;env::host&#125;&#125;',
-        ];
+        yield 'insert tags are removed' => ['Hallo {{env::host}} Welt', 'Hallo  Welt', 'Hallo  Welt'];
+
+        yield 'nested insert tags are removed' => ['Hallo {{a::{{b}}}}', 'Hallo', 'Hallo'];
+
+        yield 'incomplete insert tags are encoded' => ['Hallo {{env::host', 'Hallo &#123;&#123;env::host'];
 
         yield 'surrounding whitespace is removed' => ['  Abstieg  ', 'Abstieg', 'Abstieg'];
     }

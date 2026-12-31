@@ -26,7 +26,7 @@ final class ImageMetaEncoder
 {
     /**
      * Returns the value as it has to be stored in tl_files.meta:
-     * Special characters and insert tags are encoded, nothing is removed.
+     * Insert tags are removed, special characters are encoded.
      */
     public function encode(mixed $value, int $maxLength): string
     {
@@ -34,8 +34,11 @@ final class ImageMetaEncoder
             return '';
         }
 
+        // Insert tags have no place in a caption: remove them
+        $value = StringUtil::stripInsertTags((string) $value);
+
         // Limit the length of the text the member has entered, not the length of the encoded text
-        $value = mb_substr(trim((string) $value), 0, $maxLength);
+        $value = mb_substr(trim($value), 0, $maxLength);
 
         return Input::encodeInput($value, InputEncodingMode::encodeAll, true);
     }
