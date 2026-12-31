@@ -62,27 +62,27 @@ class EventBlogListController extends AbstractContentElementController
             $calendarEventsBlogModelAdapter = $this->framework->getAdapter(CalendarEventsBlogModel::class);
             $stringUtilAdapter = $this->framework->getAdapter(StringUtil::class);
 
-            $arrIds = [];
-            $arrOptions = ['order' => 'dateAdded DESC'];
+            $blogIds = [];
+            $options = ['order' => 'dateAdded DESC'];
 
             // Find all published blogs
-            $objBlogs = $calendarEventsBlogModelAdapter->findBy(
+            $publishedBlogs = $calendarEventsBlogModelAdapter->findBy(
                 ['tl_calendar_events_blog.publishState = ?'],
                 [PublishState::PUBLISHED],
-                $arrOptions,
+                $options,
             );
 
-            if (null !== $objBlogs) {
-                while ($objBlogs->next()) {
-                    $arrOrganizers = $stringUtilAdapter->deserialize($objBlogs->organizers, true);
+            if (null !== $publishedBlogs) {
+                while ($publishedBlogs->next()) {
+                    $organizerIds = $stringUtilAdapter->deserialize($publishedBlogs->organizers, true);
 
-                    if (\count(array_intersect($arrOrganizers, $stringUtilAdapter->deserialize($model->eventBlogOrganizers, true))) > 0) {
-                        $arrIds[] = $objBlogs->id;
+                    if (\count(array_intersect($organizerIds, $stringUtilAdapter->deserialize($model->eventBlogOrganizers, true))) > 0) {
+                        $blogIds[] = $publishedBlogs->id;
                     }
                 }
             }
 
-            $this->blogs = $calendarEventsBlogModelAdapter->findMultipleByIds($arrIds, $arrOptions);
+            $this->blogs = $calendarEventsBlogModelAdapter->findMultipleByIds($blogIds, $options);
 
             if (null === $this->blogs) {
                 return new Response('', Response::HTTP_NO_CONTENT);
@@ -95,7 +95,7 @@ class EventBlogListController extends AbstractContentElementController
     protected function getResponse(FragmentTemplate $template, ContentModel $model, Request $request): Response
     {
         // Adapters
-        $memberModelModelAdapter = $this->framework->getAdapter(MemberModel::class);
+        $memberModelAdapter = $this->framework->getAdapter(MemberModel::class);
         $stringUtilAdapter = $this->framework->getAdapter(StringUtil::class);
         $configAdapter = $this->framework->getAdapter(Config::class);
         $validatorAdapter = $this->framework->getAdapter(Validator::class);
@@ -103,62 +103,62 @@ class EventBlogListController extends AbstractContentElementController
         $environmentAdapter = $this->framework->getAdapter(Environment::class);
         $pageModelAdapter = $this->framework->getAdapter(PageModel::class);
 
-        $objPageModel = null;
+        $readerPage = null;
 
         if ($model->eventBlogJumpTo) {
-            $objPageModel = $pageModelAdapter->findById($model->eventBlogJumpTo);
+            $readerPage = $pageModelAdapter->findById($model->eventBlogJumpTo);
         }
 
-        $arrBlogsAll = [];
-        $arrBlogIds = [];
+        $allBlogs = [];
+        $blogIds = [];
 
         while ($this->blogs->next()) {
-            $arrBlog = $this->blogs->row();
-            $arrBlogIds[] = $arrBlog['id'];
+            $blog = $this->blogs->row();
+            $blogIds[] = $blog['id'];
 
-            // If the profile has been deleted, $objMember will be null!
-            $objMember = $memberModelModelAdapter->findOneBySacMemberId($arrBlog['sacMemberId']);
+            // If the profile has been deleted, $author will be null!
+            $author = $memberModelAdapter->findOneBySacMemberId($blog['sacMemberId']);
 
-            $arrBlog['author'] = null !== $objMember ? $objMember->row() : [];
-            $arrBlog['author']['model'] = $objMember;
-            $arrBlog['author']['name'] = null !== $objMember ? $objMember->firstname.' '.$objMember->lastname : $this->blogs->authorname;
-            $arrBlog['href'] = null !== $objPageModel ? $stringUtilAdapter->ampersand($objPageModel->getFrontendUrl('/'.$this->blogs->id)) : null;
+            $blog['author'] = null !== $author ? $author->row() : [];
+            $blog['author']['model'] = $author;
+            $blog['author']['name'] = null !== $author ? $author->firstname.' '.$author->lastname : $this->blogs->authorname;
+            $blog['href'] = null !== $readerPage ? $stringUtilAdapter->ampersand($readerPage->getFrontendUrl('/'.$this->blogs->id)) : null;
 
-            $multiSRC = $stringUtilAdapter->deserialize($arrBlog['multiSRC'], true);
+            $imageUuids = $stringUtilAdapter->deserialize($blog['multiSRC'], true);
 
             // Add a random image to the list
-            $arrBlog['singleSRC'] = null;
+            $blog['singleSRC'] = null;
 
-            if (!empty($multiSRC) && \is_array($multiSRC)) {
-                $k = array_rand($multiSRC);
-                $singleSRC = $multiSRC[$k];
+            if (!empty($imageUuids) && \is_array($imageUuids)) {
+                $randomKey = array_rand($imageUuids);
+                $imageUuid = $imageUuids[$randomKey];
 
-                if ($validatorAdapter->isUuid($singleSRC)) {
-                    $objFiles = $filesModelAdapter->findByUuid($singleSRC);
+                if ($validatorAdapter->isUuid($imageUuid)) {
+                    $file = $filesModelAdapter->findByUuid($imageUuid);
 
-                    if (null !== $objFiles) {
-                        if (is_file($this->projectDir.'/'.$objFiles->path)) {
-                            $arrBlog['singleSRC'] = [
-                                'id' => $objFiles->id,
-                                'path' => $objFiles->path,
-                                'uuid' => $stringUtilAdapter->binToUuid($objFiles->uuid),
-                                'name' => $objFiles->name,
-                                'singleSRC' => $objFiles->path,
-                                'title' => $stringUtilAdapter->specialchars($objFiles->name),
-                                'filesModel' => $objFiles->current(),
+                    if (null !== $file) {
+                        if (is_file($this->projectDir.'/'.$file->path)) {
+                            $blog['singleSRC'] = [
+                                'id' => $file->id,
+                                'path' => $file->path,
+                                'uuid' => $stringUtilAdapter->binToUuid($file->uuid),
+                                'name' => $file->name,
+                                'singleSRC' => $file->path,
+                                'title' => $stringUtilAdapter->specialchars($file->name),
+                                'filesModel' => $file->current(),
                             ];
                         }
                     }
                 }
             }
 
-            $arrBlogsAll[] = $arrBlog;
+            $allBlogs[] = $blog;
         }
 
-        $template->set('arrBlogIds', $arrBlogIds);
+        $template->set('arrBlogIds', $blogIds);
 
         // Prepare the pagination
-        $total = \count($arrBlogsAll);
+        $total = \count($allBlogs);
         $limit = $total;
         $offset = 0;
 
@@ -168,9 +168,9 @@ class EventBlogListController extends AbstractContentElementController
         }
 
         if ($model->perPage > 0) {
-            $id = 'page_e'.$model->id;
+            $paginationParam = 'page_e'.$model->id;
 
-            $page = !empty($request->query->get($id)) ? $request->query->get($id) : 1;
+            $page = !empty($request->query->get($paginationParam)) ? $request->query->get($paginationParam) : 1;
 
             // Do not index or cache the page if the page number is outside the range
             if ($page < 1 || $page > max(ceil($total / $model->perPage), 1)) {
@@ -180,22 +180,22 @@ class EventBlogListController extends AbstractContentElementController
             $offset = ($page - 1) * $model->perPage;
             $limit = min($model->perPage + $offset, $total);
 
-            $objPagination = new Pagination($total, $model->perPage, $configAdapter->get('maxPaginationLinks'), $id);
-            $template->set('pagination', $objPagination->generate(' '));
+            $pagination = new Pagination($total, $model->perPage, $configAdapter->get('maxPaginationLinks'), $paginationParam);
+            $template->set('pagination', $pagination->generate(' '));
         }
 
         // Add blogs to the template
-        $arrBlogs = [];
+        $paginatedBlogs = [];
 
         for ($i = $offset; $i < $limit; ++$i) {
-            if (!isset($arrBlogsAll[$i]) || !\is_array($arrBlogsAll[$i])) {
+            if (!isset($allBlogs[$i]) || !\is_array($allBlogs[$i])) {
                 continue;
             }
 
-            $arrBlogs[] = $arrBlogsAll[$i];
+            $paginatedBlogs[] = $allBlogs[$i];
         }
 
-        $template->set('blogs', $arrBlogs);
+        $template->set('blogs', $paginatedBlogs);
         $template->set('language', LocaleUtil::formatAsLanguageTag($request->getLocale()));
         $template->set('isAjaxRequest', $environmentAdapter->get('isAjaxRequest'));
 
