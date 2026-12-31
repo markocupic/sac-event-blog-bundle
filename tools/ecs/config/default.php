@@ -13,6 +13,7 @@ return ECSConfig::configure()
 		\Markocupic\EasyCodingStandard\Set\SetList::MARKOCUPIC,
 		])
 	->withPaths([
+		__DIR__ . '/../../../contao',
 		__DIR__ . '/../../../src',
 		__DIR__ . '/../../../tests',
 	])
@@ -22,6 +23,8 @@ return ECSConfig::configure()
 		'*.jpeg',
 		'*.png',
 		'*.ttf',
+		// The DCA files are checked with dca.php (aligned double arrows)
+		'*/contao/dca/*',
 		\Contao\EasyCodingStandard\Fixer\CommentLengthFixer::class          => ['*.php'],
 		\PhpCsFixer\Fixer\Whitespace\MethodChainingIndentationFixer::class  => [
 			'*/DependencyInjection/Configuration.php',
