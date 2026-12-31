@@ -5,6 +5,7 @@ cd..
 cd..
 cd..
 
-../../../vendor\bin\ecs check src --fix --config tools/ecs/config/default.php
+call ../../../vendor\bin\ecs check src --fix --config tools/ecs/config/default.php
+call ../../../vendor\bin\ecs check contao --fix --config tools/ecs/config/contao.php
 
 cd tools/ecs/batch/fix
