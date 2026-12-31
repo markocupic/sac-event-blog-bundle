@@ -80,7 +80,6 @@ final class ImageMetaEncoderTest extends TestCase
     public function testDoesNotEncodeTwice(): void
     {
         $encoder = new ImageMetaEncoder();
-
         $stored = $encoder->encode("Höhe < 3000 m, Foto: O'Brien", 500);
 
         // Reading the value into the form and saving it again must not change it
