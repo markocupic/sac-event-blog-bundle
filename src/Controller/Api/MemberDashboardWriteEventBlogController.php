@@ -111,96 +111,96 @@ class MemberDashboardWriteEventBlogController extends AbstractController
             return new JsonResponse(['status' => 'error']);
         }
 
-        /** @var FrontendUser|null $objUser */
-        $objUser = $this->security->getUser();
+        /** @var FrontendUser|null $user */
+        $user = $this->security->getUser();
 
-        if (null === $objUser) {
+        if (null === $user) {
             throw new \RuntimeException('No logged in frontend user found!');
         }
 
-        $id = $this->connection->fetchOne(
+        $blogId = $this->connection->fetchOne(
             'SELECT id FROM tl_calendar_events_blog WHERE sacMemberId = ? AND eventId = ? AND publishState < ?',
             [
-                $objUser->sacMemberId,
+                $user->sacMemberId,
                 $request->request->get('eventId'),
                 PublishState::PUBLISHED,
             ],
         );
 
-        if (!$id) {
+        if (!$blogId) {
             return new JsonResponse(['status' => 'error']);
         }
 
-        $objBlog = $calendarEventsBlogModelAdapter->findById($id);
+        $blog = $calendarEventsBlogModelAdapter->findById($blogId);
 
         // Check for a valid photographer name an existing image legends
-        if (!empty($objBlog->multiSRC) && !empty($stringUtilAdapter->deserialize($objBlog->multiSRC, true))) {
-            $arrUuids = $stringUtilAdapter->deserialize($objBlog->multiSRC, true);
-            $objFiles = $filesModelAdapter->findMultipleByUuids($arrUuids);
-            $blnMissingLegend = false;
-            $blnMissingPhotographerName = false;
+        if (!empty($blog->multiSRC) && !empty($stringUtilAdapter->deserialize($blog->multiSRC, true))) {
+            $uuids = $stringUtilAdapter->deserialize($blog->multiSRC, true);
+            $files = $filesModelAdapter->findMultipleByUuids($uuids);
+            $isCaptionMissing = false;
+            $isPhotographerMissing = false;
 
-            while ($objFiles->next()) {
-                $arrMeta = $stringUtilAdapter->deserialize($objFiles->meta, true);
+            while ($files->next()) {
+                $meta = $stringUtilAdapter->deserialize($files->meta, true);
 
-                if (!isset($arrMeta[$this->locale]['caption']) || '' === $arrMeta[$this->locale]['caption']) {
-                    $blnMissingLegend = true;
+                if (!isset($meta[$this->locale]['caption']) || '' === $meta[$this->locale]['caption']) {
+                    $isCaptionMissing = true;
                 }
 
-                if (!isset($arrMeta[$this->locale]['photographer']) || '' === $arrMeta[$this->locale]['photographer']) {
-                    $blnMissingPhotographerName = true;
+                if (!isset($meta[$this->locale]['photographer']) || '' === $meta[$this->locale]['photographer']) {
+                    $isPhotographerMissing = true;
                 }
             }
 
-            if ($blnMissingLegend || $blnMissingPhotographerName) {
+            if ($isCaptionMissing || $isPhotographerMissing) {
                 return new JsonResponse(['status' => 'error']);
             }
         }
 
         // Notify back office via terminal42/notification_center if there is a new blog entry.
-        if (PublishState::APPROVED_FOR_REVIEW === $publishState && $objBlog->publishState < PublishState::APPROVED_FOR_REVIEW && $request->request->get('contentId')) {
-            $objContent = $contentModelAdapter->findById($request->request->get('contentId'));
+        if (PublishState::APPROVED_FOR_REVIEW === $publishState && $blog->publishState < PublishState::APPROVED_FOR_REVIEW && $request->request->get('contentId')) {
+            $contentElement = $contentModelAdapter->findById($request->request->get('contentId'));
 
             $notificationId = false;
 
-            if (null !== $objContent) {
+            if (null !== $contentElement) {
                 $notificationId = $this->connection->fetchOne('SELECT id FROM tl_nc_notification WHERE type = :type', ['type' => OnNewEventBlogNotificationType::NAME], ['type' => Types::STRING]);
             }
 
             if (false !== $notificationId && $request->request->get('eventId') > 0) {
-                $objEvent = $calendarEventsModelAdapter->findById($request->request->get('eventId'));
-                $objInstructor = $userModelAdapter->findById($objEvent->mainInstructor);
+                $event = $calendarEventsModelAdapter->findById($request->request->get('eventId'));
+                $instructor = $userModelAdapter->findById($event->mainInstructor);
                 $instructorName = '';
                 $instructorEmail = '';
 
-                if (null !== $objInstructor) {
-                    $instructorName = $objInstructor->name;
-                    $instructorEmail = $objInstructor->email;
+                if (null !== $instructor) {
+                    $instructorName = $instructor->name;
+                    $instructorEmail = $instructor->email;
                 }
 
                 // Generate frontend preview link
                 $previewLink = '';
 
-                if ($objContent->eventBlogReaderPage > 0) {
-                    $objTarget = $pageModelAdapter->findById($objContent->eventBlogReaderPage);
+                if ($contentElement->eventBlogReaderPage > 0) {
+                    $readerPage = $pageModelAdapter->findById($contentElement->eventBlogReaderPage);
 
-                    if (null !== $objTarget) {
-                        $previewLink = $stringUtilAdapter->ampersand($objTarget->getAbsoluteUrl('/'.$objBlog->id));
-                        $previewLink = $this->urlParser->addQueryString('securityToken='.$objBlog->securityToken, $previewLink);
+                    if (null !== $readerPage) {
+                        $previewLink = $stringUtilAdapter->ampersand($readerPage->getAbsoluteUrl('/'.$blog->id));
+                        $previewLink = $this->urlParser->addQueryString('securityToken='.$blog->securityToken, $previewLink);
                     }
                 }
 
                 // Notify webmaster
-                $arrRecipients = [];
-                $arrOrganizers = $stringUtilAdapter->deserialize($objEvent->organizers, true);
+                $webmasterEmails = [];
+                $organizerIds = $stringUtilAdapter->deserialize($event->organizers, true);
 
-                foreach ($arrOrganizers as $orgId) {
-                    $objEventOrganizer = $eventOrganizerModelAdapter->findById($orgId);
+                foreach ($organizerIds as $organizerId) {
+                    $organizer = $eventOrganizerModelAdapter->findById($organizerId);
 
-                    if (null !== $objEventOrganizer) {
-                        $recipients = $stringUtilAdapter->deserialize($objEventOrganizer->notifyWebmasterOnNewEventBlog, true);
+                    if (null !== $organizer) {
+                        $organizerRecipients = $stringUtilAdapter->deserialize($organizer->notifyWebmasterOnNewEventBlog, true);
 
-                        foreach ($recipients as $recipient) {
+                        foreach ($organizerRecipients as $recipient) {
                             $email = '';
 
                             if (preg_match('/^user_id:(\d+)$/', $recipient, $matches)) {
@@ -210,48 +210,48 @@ class MemberDashboardWriteEventBlogController extends AbstractController
                             }
 
                             if ($validatorAdapter->isEmail($email)) {
-                                $arrRecipients[] = $email;
+                                $webmasterEmails[] = $email;
                             }
                         }
                     }
                 }
 
-                $webmasterEmail = implode(',', $arrRecipients);
+                $webmasterEmail = implode(',', $webmasterEmails);
 
-                $arrTokens = [];
+                $tokens = [];
 
-                if (null !== $objEvent) {
-                    $arrTokens = array_merge($arrTokens, [
-                        'event_title' => $this->decode($objEvent->title),
-                        'event_id' => $objEvent->id,
+                if (null !== $event) {
+                    $tokens = array_merge($tokens, [
+                        'event_title' => $this->decode($event->title),
+                        'event_id' => $event->id,
                         'instructor_name' => '' !== $instructorName ? $this->decode($instructorName) : $this->translator->trans('MSC.md_write_event_blog_instructorNameNotSpecified', [], 'contao_default'),
                         'instructor_email' => $instructorEmail,
                         'webmaster_email' => $webmasterEmail,
-                        'author_name' => $this->decode($objUser->firstname.' '.$objUser->lastname),
-                        'author_email' => $objUser->email,
-                        'author_sac_member_id' => $objUser->sacMemberId,
+                        'author_name' => $this->decode($user->firstname.' '.$user->lastname),
+                        'author_email' => $user->email,
+                        'author_sac_member_id' => $user->sacMemberId,
                         'hostname' => $environmentAdapter->get('host'),
-                        'blog_link_backend' => $this->router->generate('contao_backend', ['do' => 'sac_calendar_events_blog_tool', 'act' => 'edit', 'id' => $objBlog->id], UrlGeneratorInterface::ABSOLUTE_URL),
+                        'blog_link_backend' => $this->router->generate('contao_backend', ['do' => 'sac_calendar_events_blog_tool', 'act' => 'edit', 'id' => $blog->id], UrlGeneratorInterface::ABSOLUTE_URL),
                         'blog_link_frontend' => $previewLink,
-                        'blog_title' => $this->decode($objBlog->title),
-                        'blog_text' => $this->decode($objBlog->text),
+                        'blog_title' => $this->decode($blog->title),
+                        'blog_text' => $this->decode($blog->text),
                     ]);
                 }
 
-                $this->notificationCenter->sendNotification($notificationId, $arrTokens, $this->locale);
+                $this->notificationCenter->sendNotification($notificationId, $tokens, $this->locale);
             }
         }
 
         // Save publish state
-        $objBlog->publishState = $publishState;
-        $objBlog->save();
+        $blog->publishState = $publishState;
+        $blog->save();
 
-        $json = [
+        $data = [
             'status' => 'success',
-            'publishState' => $objBlog->publishState,
+            'publishState' => $blog->publishState,
         ];
 
-        return new JsonResponse($json);
+        return new JsonResponse($data);
     }
 
     /**
@@ -276,60 +276,53 @@ class MemberDashboardWriteEventBlogController extends AbstractController
             return new JsonResponse(['status' => 'error']);
         }
 
-        /** @var FrontendUser|null $objUser */
-        $objUser = $this->security->getUser();
-
-        if (null === $objUser) {
-            throw new \RuntimeException('No logged in frontend user found!');
-        }
-
-        $id = $this->connection->fetchOne(
+        $blogId = $this->connection->fetchOne(
             'SELECT id FROM tl_calendar_events_blog WHERE sacMemberId = ? AND eventId = ? AND publishState < ?',
             [
-                $objUser->sacMemberId,
+                $user->sacMemberId,
                 $request->request->get('eventId'),
                 PublishState::PUBLISHED,
             ],
         );
 
-        if (!$id) {
+        if (!$blogId) {
             return new JsonResponse(['status' => 'error']);
         }
 
-        $objBlog = $calendarEventsBlogModelAdapter->findById($id);
+        $blog = $calendarEventsBlogModelAdapter->findById($blogId);
 
         $validatorAdapter = $this->framework->getAdapter(Validator::class);
 
-        $arrSorting = json_decode((string) $request->request->get('uuids'), true);
+        $sortedUuids = json_decode((string) $request->request->get('uuids'), true);
 
-        if (!\is_array($arrSorting)) {
+        if (!\is_array($sortedUuids)) {
             return new JsonResponse(['status' => 'error']);
         }
 
-        foreach ($arrSorting as $uuid) {
+        foreach ($sortedUuids as $uuid) {
             if (!\is_string($uuid) || !$validatorAdapter->isStringUuid($uuid)) {
                 return new JsonResponse(['status' => 'error']);
             }
         }
 
-        $arrSorting = array_values(array_unique(array_map(
+        $sortedUuids = array_values(array_unique(array_map(
             static fn (string $uuid): string => $stringUtilAdapter->uuidToBin($uuid),
-            $arrSorting,
+            $sortedUuids,
         )));
 
         // The gallery may only be sorted: the new list must not contain anything but
         // images of the report, otherwise a member could add foreign files to it.
-        $current = array_values($stringUtilAdapter->deserialize($objBlog->multiSRC, true));
+        $currentUuids = array_values($stringUtilAdapter->deserialize($blog->multiSRC, true));
 
-        if ([] !== array_diff($arrSorting, $current)) {
+        if ([] !== array_diff($sortedUuids, $currentUuids)) {
             return new JsonResponse(['status' => 'error']);
         }
 
         // Keep the images the client did not send (e.g. files that are not displayed)
-        $arrSorting = [...$arrSorting, ...array_values(array_diff($current, $arrSorting))];
+        $sortedUuids = [...$sortedUuids, ...array_values(array_diff($currentUuids, $sortedUuids))];
 
-        $objBlog->multiSRC = serialize($arrSorting);
-        $objBlog->save();
+        $blog->multiSRC = serialize($sortedUuids);
+        $blog->save();
 
         return new JsonResponse(['status' => 'success']);
     }
@@ -357,29 +350,29 @@ class MemberDashboardWriteEventBlogController extends AbstractController
             return new JsonResponse(['status' => 'error']);
         }
 
-        /** @var FrontendUser|null $objUser */
-        $objUser = $this->security->getUser();
+        /** @var FrontendUser|null $user */
+        $user = $this->security->getUser();
 
-        if (null === $objUser) {
+        if (null === $user) {
             throw new \RuntimeException('No logged in frontend user found!');
         }
 
-        $id = $this->connection->fetchOne(
+        $blogId = $this->connection->fetchOne(
             'SELECT id FROM tl_calendar_events_blog WHERE sacMemberId = ? AND eventId = ? AND publishState < ?',
             [
-                $objUser->sacMemberId,
+                $user->sacMemberId,
                 $request->request->get('eventId'),
                 PublishState::PUBLISHED,
             ],
         );
 
-        if (!$id) {
+        if (!$blogId) {
             return new JsonResponse(['status' => 'error']);
         }
 
-        $objBlog = $calendarEventsBlogModelAdapter->findById($id);
+        $blog = $calendarEventsBlogModelAdapter->findById($blogId);
 
-        $multiSrc = $stringUtilAdapter->deserialize($objBlog->multiSRC, true);
+        $currentUuids = $stringUtilAdapter->deserialize($blog->multiSRC, true);
         $uuid = $request->request->get('uuid');
 
         if (!\is_string($uuid) || !$validatorAdapter->isStringUuid($uuid)) {
@@ -387,27 +380,27 @@ class MemberDashboardWriteEventBlogController extends AbstractController
         }
 
         $uuid = $stringUtilAdapter->uuidToBin($uuid);
-        $key = array_search($uuid, $multiSrc, true);
+        $key = array_search($uuid, $currentUuids, true);
 
         // Only files that are part of the report may be deleted
         if (false === $key) {
             return new JsonResponse(['status' => 'error']);
         }
 
-        unset($multiSrc[$key]);
+        unset($currentUuids[$key]);
 
         // Save model
-        $objBlog->multiSRC = serialize(array_values($multiSrc));
-        $objBlog->save();
+        $blog->multiSRC = serialize(array_values($currentUuids));
+        $blog->save();
 
         // Delete image from filesystem and db
-        $filesModel = $filesModelAdapter->findByUuid($uuid);
+        $file = $filesModelAdapter->findByUuid($uuid);
 
-        if (null !== $filesModel) {
-            $fs = new Filesystem();
-            $fs->remove($this->projectDir.'/'.$filesModel->path);
+        if (null !== $file) {
+            $filesystem = new Filesystem();
+            $filesystem->remove($this->projectDir.'/'.$file->path);
 
-            $filesModel->delete();
+            $file->delete();
         }
 
         return new JsonResponse(['status' => 'success']);
@@ -429,15 +422,15 @@ class MemberDashboardWriteEventBlogController extends AbstractController
         $fileId = $request->request->get('fileId');
 
         $filesModelAdapter = $this->framework->getAdapter(FilesModel::class);
-        $objFiles = $filesModelAdapter->findOneById($fileId);
+        $file = $filesModelAdapter->findOneById($fileId);
 
         // The file must be part of a report of the member
-        if (null === $objFiles || null === $this->findEditableBlogIdByFile($objFiles->uuid)) {
+        if (null === $file || null === $this->findEditableBlogIdByFile($file->uuid)) {
             return new JsonResponse(['status' => 'error']);
         }
 
         try {
-            $this->rotateImage->rotate(Path::join($this->projectDir, $objFiles->path), 270);
+            $this->rotateImage->rotate(Path::join($this->projectDir, $file->path), 270);
         } catch (\InvalidArgumentException|\RuntimeException) {
             return new JsonResponse(['status' => 'error']);
         }
@@ -462,27 +455,27 @@ class MemberDashboardWriteEventBlogController extends AbstractController
         $stringUtilAdapter = $this->framework->getAdapter(StringUtil::class);
         $filesModelAdapter = $this->framework->getAdapter(FilesModel::class);
 
-        $objUser = $this->security->getUser();
+        $user = $this->security->getUser();
 
         if (null !== $this->findEditableBlogIdByFile($request->request->get('fileUuid'))) {
-            $objFile = $filesModelAdapter->findByUuid($request->request->get('fileUuid'));
+            $file = $filesModelAdapter->findByUuid($request->request->get('fileUuid'));
 
-            if (null !== $objFile) {
-                $arrMeta = $stringUtilAdapter->deserialize($objFile->meta, true);
+            if (null !== $file) {
+                $meta = $stringUtilAdapter->deserialize($file->meta, true);
 
-                if (!isset($arrMeta[$this->locale]['caption'])) {
+                if (!isset($meta[$this->locale]['caption'])) {
                     $caption = '';
                 } else {
-                    $caption = $arrMeta[$this->locale]['caption'];
+                    $caption = $meta[$this->locale]['caption'];
                 }
 
-                if (!isset($arrMeta[$this->locale]['photographer'])) {
-                    $photographer = $objUser->firstname.' '.$objUser->lastname;
+                if (!isset($meta[$this->locale]['photographer'])) {
+                    $photographer = $user->firstname.' '.$user->lastname;
                 } else {
-                    $photographer = $arrMeta[$this->locale]['photographer'];
+                    $photographer = $meta[$this->locale]['photographer'];
 
                     if ('' === $photographer) {
-                        $photographer = $objUser->firstname.' '.$objUser->lastname;
+                        $photographer = $user->firstname.' '.$user->lastname;
                     }
                 }
 
@@ -516,19 +509,19 @@ class MemberDashboardWriteEventBlogController extends AbstractController
 
         // The file must be part of a report of the member
         if (null !== $this->findEditableBlogIdByFile($request->request->get('fileUuid'))) {
-            $objUser = $this->security->getUser();
+            $user = $this->security->getUser();
 
-            if (!$objUser instanceof FrontendUser) {
+            if (!$user instanceof FrontendUser) {
                 return new JsonResponse(['status' => 'error']);
             }
 
-            $objFile = $filesModelAdapter->findByUuid($request->request->get('fileUuid'));
+            $file = $filesModelAdapter->findByUuid($request->request->get('fileUuid'));
 
-            if (null !== $objFile) {
-                $arrMeta = $stringUtilAdapter->deserialize($objFile->meta, true);
+            if (null !== $file) {
+                $meta = $stringUtilAdapter->deserialize($file->meta, true);
 
-                if (!isset($arrMeta[$this->locale])) {
-                    $arrMeta[$this->locale] = [
+                if (!isset($meta[$this->locale])) {
+                    $meta[$this->locale] = [
                         'title' => '',
                         'alt' => '',
                         'link' => '',
@@ -537,11 +530,11 @@ class MemberDashboardWriteEventBlogController extends AbstractController
                     ];
                 }
 
-                $arrMeta[$this->locale]['caption'] = $this->sanitizeCaption($request->request->get('caption'));
-                $arrMeta[$this->locale]['photographer'] = $this->sanitizeCaption($request->request->get('photographer'), 128) ?: $objUser->firstname.' '.$objUser->lastname;
+                $meta[$this->locale]['caption'] = $this->sanitizeCaption($request->request->get('caption'));
+                $meta[$this->locale]['photographer'] = $this->sanitizeCaption($request->request->get('photographer'), 128) ?: $user->firstname.' '.$user->lastname;
 
-                $objFile->meta = serialize($arrMeta);
-                $objFile->save();
+                $file->meta = serialize($meta);
+                $file->save();
 
                 return new JsonResponse(['status' => 'success']);
             }
