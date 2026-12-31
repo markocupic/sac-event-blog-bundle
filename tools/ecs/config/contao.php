@@ -28,6 +28,8 @@ return ECSConfig::configure()
 		'*.png',
 		'*.ttf',
 		\Contao\EasyCodingStandard\Fixer\CommentLengthFixer::class          => ['*.php'],
+		// The aligned double arrows need more than one space
+		\SlevomatCodingStandard\Sniffs\Whitespaces\DuplicateSpacesSniff::class => ['*.php'],
 		\PhpCsFixer\Fixer\Whitespace\MethodChainingIndentationFixer::class  => [
 			'*/DependencyInjection/Configuration.php',
 		],
