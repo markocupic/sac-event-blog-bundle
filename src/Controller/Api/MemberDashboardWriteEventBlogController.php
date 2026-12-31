@@ -404,7 +404,8 @@ class MemberDashboardWriteEventBlogController extends AbstractController
         $filesModelAdapter = $this->framework->getAdapter(FilesModel::class);
         $objFiles = $filesModelAdapter->findOneById($fileId);
 
-        if (null === $objFiles) {
+        // The file must be part of a report of the member
+        if (null === $objFiles || null === $this->findEditableBlogIdByFile($objFiles->uuid)) {
             return new JsonResponse(['status' => 'error']);
         }
 
