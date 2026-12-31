@@ -340,7 +340,7 @@ class MemberDashboardWriteEventBlogController extends AbstractController
         }
 
         $id = $this->connection->fetchOne(
-            'SELECT * FROM tl_calendar_events_blog WHERE sacMemberId = ? && eventId = ? && publishState < ?',
+            'SELECT id FROM tl_calendar_events_blog WHERE sacMemberId = ? AND eventId = ? AND publishState < ?',
             [
                 $objUser->sacMemberId,
                 $request->request->get('eventId'),
@@ -355,22 +355,24 @@ class MemberDashboardWriteEventBlogController extends AbstractController
         $objBlog = $calendarEventsBlogModelAdapter->findById($id);
 
         $multiSrc = $stringUtilAdapter->deserialize($objBlog->multiSRC, true);
-        $uuid = $stringUtilAdapter->uuidToBin($request->request->get('uuid'));
+        $uuid = $request->request->get('uuid');
 
-        if (!$validatorAdapter->isUuid($uuid)) {
+        if (!\is_string($uuid) || !$validatorAdapter->isStringUuid($uuid)) {
             return new JsonResponse(['status' => 'error']);
         }
 
+        $uuid = $stringUtilAdapter->uuidToBin($uuid);
         $key = array_search($uuid, $multiSrc, true);
 
-        if (false !== $key) {
-            unset($multiSrc[$key]);
-
-            $multiSrc = array_values($multiSrc);
-            $objBlog->multiSRC = serialize($multiSrc);
+        // Only files that are part of the report may be deleted
+        if (false === $key) {
+            return new JsonResponse(['status' => 'error']);
         }
 
+        unset($multiSrc[$key]);
+
         // Save model
+        $objBlog->multiSRC = serialize(array_values($multiSrc));
         $objBlog->save();
 
         // Delete image from filesystem and db
