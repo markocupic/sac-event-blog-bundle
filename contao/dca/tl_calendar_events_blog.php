@@ -12,8 +12,8 @@ declare(strict_types=1);
  * @link https://github.com/markocupic/sac-event-blog-bundle
  */
 
-use Contao\DC_Table;
 use Contao\DataContainer;
+use Contao\DC_Table;
 use Contao\Input;
 use Contao\System;
 use Markocupic\SacEventBlogBundle\Config\PublishState;
@@ -172,7 +172,7 @@ $GLOBALS['TL_DCA']['tl_calendar_events_blog'] = [
             'inputType' => 'text',
             'eval'      => ['doNotCopy' => true, 'doNotShow' => true, 'mandatory' => true, 'maxlength' => 10, 'readonly' => true, 'rgxp' => 'natural', 'tl_class' => 'w50'],
             'sort'      => true,
-            'sql'       => "int(10) unsigned NOT NULL default 0",
+            'sql'       => 'int(10) unsigned NOT NULL default 0',
         ],
         'multiSRC' => [
             'exclude'   => true,

@@ -37,8 +37,8 @@ $GLOBALS['TL_LANG']['ERR']['md_write_event_blog_uploadDirNotFound'] = 'Bild-Uplo
 $GLOBALS['TL_LANG']['ERR']['md_write_event_blog_notSpecified'] = 'keine Angabe';
 $GLOBALS['TL_LANG']['ERR']['md_write_event_blog_writeSomethingAboutTheEvent'] = 'Bitte schreibe in einigen Sätzen etwas zum Event.';
 $GLOBALS['TL_LANG']['ERR']['md_write_event_blog_emailAddressNotFound'] = 'Leider wurde für dieses Konto in der Datenbank keine E-Mail-Adresse gefunden. Daher stehen einige Funktionen nur eingeschränkt zur Verfügung. Bitte hinterlegen Sie auf der Internetseite des Zentralverbands Ihre E-Mail-Adresse.';
-// Image upload
 
+// Image upload
 $GLOBALS['TL_LANG']['ERR']['md_write_event_noValidImagesSelectedForUpload'] = 'Du hast kein Bild hochgeladen oder das Bild hatte eine ungültige Dateiendung.';
 $GLOBALS['TL_LANG']['ERR']['md_write_event_blog_uploadedFileIsNotAnImage'] = 'Die hochgeladene Datei "%s" scheint kein Bild zu sein.';
 $GLOBALS['TL_LANG']['ERR']['md_write_event_blog_uploadedFileExceedsMaxSize'] = 'Die hochgeladene Datei "%s" übersteigt die zugelassene maximale Dateigrösse von %s bytes.';
@@ -57,6 +57,7 @@ $GLOBALS['TL_LANG']['FORM']['md_write_event_blog_tourHighlights'] = 'Highlights/
 $GLOBALS['TL_LANG']['FORM']['md_write_event_blog_tourPublicTransportInfo'] = 'Mögliche ÖV-Verbindung';
 $GLOBALS['TL_LANG']['FORM']['md_write_event_blog_youTubeId'] = 'YouTube Film-Id';
 $GLOBALS['TL_LANG']['FORM']['md_write_event_blog_submit'] = 'Änderungen speichern';
+
 // Image upload
 $GLOBALS['TL_LANG']['FORM']['md_write_event_confirmImageUploadSuccessful'] = 'Das Bild "%s" ist erfolgreich hochgeladen worden.';
 

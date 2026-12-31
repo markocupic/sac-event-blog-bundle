@@ -39,7 +39,7 @@ $GLOBALS['TL_DCA']['tl_content']['fields']['eventBlogJumpTo'] = [
     'foreignKey' => 'tl_page.title',
     'eval'       => ['fieldType' => 'radio', 'tl_class' => 'clr'],
     'relation'   => ['type' => 'hasOne', 'load' => 'lazy'],
-    'sql'        => "int(10) unsigned NOT NULL default 0",
+    'sql'        => 'int(10) unsigned NOT NULL default 0',
 ];
 
 // The options are provided by Markocupic\SacEventBlogBundle\DataContainer\Content::getEventBlogReaderElementOptions()
@@ -47,14 +47,14 @@ $GLOBALS['TL_DCA']['tl_content']['fields']['eventBlogReaderElement'] = [
     'exclude'   => true,
     'inputType' => 'select',
     'eval'      => ['chosen' => true, 'includeBlankOption' => true, 'mandatory' => true, 'tl_class' => 'clr'],
-    'sql'       => "int(10) unsigned NOT NULL default 0",
+    'sql'       => 'int(10) unsigned NOT NULL default 0',
 ];
 
 $GLOBALS['TL_DCA']['tl_content']['fields']['eventBlogLimit'] = [
     'exclude'   => true,
     'inputType' => 'text',
     'eval'      => ['rgxp' => 'natural', 'tl_class' => 'w50'],
-    'sql'       => "smallint(5) unsigned NOT NULL default 0",
+    'sql'       => 'smallint(5) unsigned NOT NULL default 0',
 ];
 
 $GLOBALS['TL_DCA']['tl_content']['fields']['eventBlogTimeSpanForCreatingNew'] = [
@@ -62,7 +62,7 @@ $GLOBALS['TL_DCA']['tl_content']['fields']['eventBlogTimeSpanForCreatingNew'] = 
     'inputType' => 'select',
     'options'   => range(5, 365),
     'eval'      => ['includeBlankOption' => false, 'mandatory' => true, 'rgxp' => 'natural', 'tl_class' => 'clr'],
-    'sql'       => "int(10) unsigned NOT NULL default 0",
+    'sql'       => 'int(10) unsigned NOT NULL default 0',
 ];
 
 $GLOBALS['TL_DCA']['tl_content']['fields']['eventBlogFormJumpTo'] = [
@@ -71,7 +71,7 @@ $GLOBALS['TL_DCA']['tl_content']['fields']['eventBlogFormJumpTo'] = [
     'foreignKey' => 'tl_page.title',
     'eval'       => ['fieldType' => 'radio', 'mandatory' => true, 'tl_class' => 'clr'],
     'relation'   => ['type' => 'hasOne', 'load' => 'lazy'],
-    'sql'        => "int(10) unsigned NOT NULL default 0",
+    'sql'        => 'int(10) unsigned NOT NULL default 0',
 ];
 
 $GLOBALS['TL_DCA']['tl_content']['fields']['eventBlogReaderPage'] = [
@@ -80,7 +80,7 @@ $GLOBALS['TL_DCA']['tl_content']['fields']['eventBlogReaderPage'] = [
     'foreignKey' => 'tl_page.title',
     'eval'       => ['fieldType' => 'radio', 'mandatory' => true, 'tl_class' => 'clr'],
     'relation'   => ['type' => 'hasOne', 'load' => 'lazy'],
-    'sql'        => "int(10) unsigned NOT NULL default 0",
+    'sql'        => 'int(10) unsigned NOT NULL default 0',
 ];
 
 $GLOBALS['TL_DCA']['tl_content']['fields']['eventBlogMaxImageWidth'] = [
@@ -88,7 +88,7 @@ $GLOBALS['TL_DCA']['tl_content']['fields']['eventBlogMaxImageWidth'] = [
     'inputType' => 'select',
     'options'   => range(100, 4000, 100),
     'eval'      => ['rgxp' => 'natural', 'tl_class' => 'w33'],
-    'sql'       => "smallint(5) unsigned NOT NULL default 2500",
+    'sql'       => 'smallint(5) unsigned NOT NULL default 2500',
 ];
 
 $GLOBALS['TL_DCA']['tl_content']['fields']['eventBlogMaxImageHeight'] = [
@@ -96,7 +96,7 @@ $GLOBALS['TL_DCA']['tl_content']['fields']['eventBlogMaxImageHeight'] = [
     'inputType' => 'select',
     'options'   => range(100, 4000, 100),
     'eval'      => ['rgxp' => 'natural', 'tl_class' => 'w33'],
-    'sql'       => "smallint(5) unsigned NOT NULL default 1500",
+    'sql'       => 'smallint(5) unsigned NOT NULL default 1500',
 ];
 
 $GLOBALS['TL_DCA']['tl_content']['fields']['eventBlogMaxImageFileSize'] = [
@@ -104,7 +104,7 @@ $GLOBALS['TL_DCA']['tl_content']['fields']['eventBlogMaxImageFileSize'] = [
     'inputType' => 'select',
     'options'   => range(1000000, 30000000, 1000000),
     'eval'      => ['rgxp' => 'natural', 'tl_class' => 'w33'],
-    'sql'       => "int(10) unsigned NOT NULL default 12000000",
+    'sql'       => 'int(10) unsigned NOT NULL default 12000000',
 ];
 
 $GLOBALS['TL_DCA']['tl_content']['fields']['eventBlogOnPublishNotification'] = [
@@ -113,5 +113,5 @@ $GLOBALS['TL_DCA']['tl_content']['fields']['eventBlogOnPublishNotification'] = [
     'foreignKey' => 'tl_nc_notification.title',
     'eval'       => ['chosen' => true, 'includeBlankOption' => true, 'mandatory' => true, 'tl_class' => 'clr'],
     'relation'   => ['type' => 'hasOne', 'load' => 'lazy'],
-    'sql'        => "int(10) unsigned NOT NULL default 0",
+    'sql'        => 'int(10) unsigned NOT NULL default 0',
 ];
