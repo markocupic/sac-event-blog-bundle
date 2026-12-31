@@ -284,10 +284,11 @@ class MemberDashboardWriteEventBlogController extends AbstractController
         }
 
         $id = $this->connection->fetchOne(
-            'SELECT id FROM tl_calendar_events_blog WHERE sacMemberId = ? AND eventId = ?',
+            'SELECT id FROM tl_calendar_events_blog WHERE sacMemberId = ? AND eventId = ? AND publishState < ?',
             [
                 $objUser->sacMemberId,
                 $request->request->get('eventId'),
+                PublishState::PUBLISHED,
             ],
         );
 
@@ -297,11 +298,35 @@ class MemberDashboardWriteEventBlogController extends AbstractController
 
         $objBlog = $calendarEventsBlogModelAdapter->findById($id);
 
-        $arrSorting = json_decode($request->request->get('uuids'));
-        $arrSorting = array_map(
-            static fn ($uuid) => $stringUtilAdapter->uuidToBin($uuid),
+        $validatorAdapter = $this->framework->getAdapter(Validator::class);
+
+        $arrSorting = json_decode((string) $request->request->get('uuids'), true);
+
+        if (!\is_array($arrSorting)) {
+            return new JsonResponse(['status' => 'error']);
+        }
+
+        foreach ($arrSorting as $uuid) {
+            if (!\is_string($uuid) || !$validatorAdapter->isStringUuid($uuid)) {
+                return new JsonResponse(['status' => 'error']);
+            }
+        }
+
+        $arrSorting = array_values(array_unique(array_map(
+            static fn (string $uuid): string => $stringUtilAdapter->uuidToBin($uuid),
             $arrSorting,
-        );
+        )));
+
+        // The gallery may only be sorted: the new list must not contain anything but
+        // images of the report, otherwise a member could add foreign files to it.
+        $current = array_values($stringUtilAdapter->deserialize($objBlog->multiSRC, true));
+
+        if ([] !== array_diff($arrSorting, $current)) {
+            return new JsonResponse(['status' => 'error']);
+        }
+
+        // Keep the images the client did not send (e.g. files that are not displayed)
+        $arrSorting = [...$arrSorting, ...array_values(array_diff($current, $arrSorting))];
 
         $objBlog->multiSRC = serialize($arrSorting);
         $objBlog->save();
