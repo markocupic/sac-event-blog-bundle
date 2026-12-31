@@ -436,7 +436,7 @@ class MemberDashboardWriteEventBlogController extends AbstractController
 
         $objUser = $this->security->getUser();
 
-        if ('' !== $request->request->get('fileUuid')) {
+        if (null !== $this->findEditableBlogIdByFile($request->request->get('fileUuid'))) {
             $objFile = $filesModelAdapter->findByUuid($request->request->get('fileUuid'));
 
             if (null !== $objFile) {
@@ -486,7 +486,8 @@ class MemberDashboardWriteEventBlogController extends AbstractController
         $stringUtilAdapter = $this->framework->getAdapter(StringUtil::class);
         $filesModelAdapter = $this->framework->getAdapter(FilesModel::class);
 
-        if ('' !== $request->request->get('fileUuid')) {
+        // The file must be part of a report of the member
+        if (null !== $this->findEditableBlogIdByFile($request->request->get('fileUuid'))) {
             $objUser = $this->security->getUser();
 
             if (!$objUser instanceof FrontendUser) {
@@ -508,8 +509,8 @@ class MemberDashboardWriteEventBlogController extends AbstractController
                     ];
                 }
 
-                $arrMeta[$this->locale]['caption'] = $request->request->get('caption');
-                $arrMeta[$this->locale]['photographer'] = $request->request->get('photographer') ?: $objUser->firstname.' '.$objUser->lastname;
+                $arrMeta[$this->locale]['caption'] = $this->sanitizeCaption($request->request->get('caption'));
+                $arrMeta[$this->locale]['photographer'] = $this->sanitizeCaption($request->request->get('photographer'), 128) ?: $objUser->firstname.' '.$objUser->lastname;
 
                 $objFile->meta = serialize($arrMeta);
                 $objFile->save();
@@ -531,6 +532,55 @@ class MemberDashboardWriteEventBlogController extends AbstractController
         if (!$user instanceof FrontendUser) {
             throw new \Exception('Access denied! You have to be logged in as a Contao frontend user');
         }
+    }
+
+    /**
+     * Returns the id of the report that contains the given file, if the report
+     * belongs to the logged in member and can still be edited (not published yet).
+     *
+     * The members must never get access to files that are not part of their own report.
+     */
+    private function findEditableBlogIdByFile(mixed $uuid): int|null
+    {
+        $user = $this->security->getUser();
+
+        if (!$user instanceof FrontendUser || empty($user->sacMemberId) || !\is_string($uuid) || '' === $uuid) {
+            return null;
+        }
+
+        $stringUtilAdapter = $this->framework->getAdapter(StringUtil::class);
+        $validatorAdapter = $this->framework->getAdapter(Validator::class);
+
+        if ($validatorAdapter->isStringUuid($uuid)) {
+            $uuid = $stringUtilAdapter->uuidToBin($uuid);
+        } elseif (!$validatorAdapter->isBinaryUuid($uuid)) {
+            return null;
+        }
+
+        $blogs = $this->connection->fetchAllAssociative(
+            'SELECT id, multiSRC FROM tl_calendar_events_blog WHERE sacMemberId = ? AND publishState < ?',
+            [$user->sacMemberId, PublishState::PUBLISHED],
+        );
+
+        foreach ($blogs as $blog) {
+            if (\in_array($uuid, $stringUtilAdapter->deserialize($blog['multiSRC'], true), true)) {
+                return (int) $blog['id'];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Captions are plain text: no HTML and no insert tags.
+     */
+    private function sanitizeCaption(mixed $value, int $maxLength = 500): string
+    {
+        $stringUtilAdapter = $this->framework->getAdapter(StringUtil::class);
+
+        $value = trim(strip_tags($stringUtilAdapter->stripInsertTags((string) $value)));
+
+        return mb_substr($value, 0, $maxLength);
     }
 
     private function checkIsXmlHttpRequest(): void
