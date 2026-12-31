@@ -39,7 +39,7 @@ use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Filesystem\Path;
 use Symfony\Component\HttpFoundation\JsonResponse;
-use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -61,7 +61,6 @@ class MemberDashboardWriteEventBlogController extends AbstractController
     public function __construct(
         private readonly Connection $connection,
         private readonly ContaoFramework $framework,
-        private readonly RequestStack $requestStack,
         private readonly RotateImage $rotateImage,
         private readonly RouterInterface $router,
         private readonly Security $security,
@@ -77,14 +76,12 @@ class MemberDashboardWriteEventBlogController extends AbstractController
      * @throws Exception
      */
     #[Route('/ajaxMemberDashboardWriteEventBlog/setPublishState', name: 'sac_event_tool_ajax_member_dashboard_write_event_blog_set_publish_state', defaults: ['_scope' => 'frontend', '_token_check' => true], methods: ['POST'])]
-    public function setPublishStateAction(): JsonResponse
+    public function setPublishStateAction(Request $request): JsonResponse
     {
         $this->framework->initialize();
 
         $this->checkHasLoggedInFrontendUser();
-        $this->checkIsXmlHttpRequest();
-
-        $request = $this->requestStack->getCurrentRequest();
+        $this->checkIsXmlHttpRequest($request);
 
         // Adapters
         $filesModelAdapter = $this->framework->getAdapter(FilesModel::class);
@@ -258,15 +255,14 @@ class MemberDashboardWriteEventBlogController extends AbstractController
      * @throws \Exception
      */
     #[Route('/ajaxMemberDashboardWriteEventBlog/sortGallery', name: 'sac_event_tool_ajax_member_dashboard_write_event_blog_sort_gallery', defaults: ['_scope' => 'frontend', '_token_check' => true], methods: ['POST'])]
-    public function sortGalleryAction(): JsonResponse
+    public function sortGalleryAction(Request $request): JsonResponse
     {
         $this->framework->initialize();
 
         $this->checkHasLoggedInFrontendUser();
-        $this->checkIsXmlHttpRequest();
+        $this->checkIsXmlHttpRequest($request);
 
         $user = $this->security->getUser();
-        $request = $this->requestStack->getCurrentRequest();
 
         // Adapters
         $calendarEventsBlogModelAdapter = $this->framework->getAdapter(CalendarEventsBlogModel::class);
@@ -331,14 +327,12 @@ class MemberDashboardWriteEventBlogController extends AbstractController
      * @throws \Exception
      */
     #[Route('/ajaxMemberDashboardWriteEventBlog/removeImage', name: 'sac_event_tool_ajax_member_dashboard_write_event_blog_remove_image', defaults: ['_scope' => 'frontend', '_token_check' => true], methods: ['POST'])]
-    public function removeImageAction(): JsonResponse
+    public function removeImageAction(Request $request): JsonResponse
     {
         $this->framework->initialize();
 
         $this->checkHasLoggedInFrontendUser();
-        $this->checkIsXmlHttpRequest();
-
-        $request = $this->requestStack->getCurrentRequest();
+        $this->checkIsXmlHttpRequest($request);
 
         // Adapters
         $calendarEventsBlogModelAdapter = $this->framework->getAdapter(CalendarEventsBlogModel::class);
@@ -410,14 +404,12 @@ class MemberDashboardWriteEventBlogController extends AbstractController
      * @throws \Exception
      */
     #[Route('/ajaxMemberDashboardWriteEventBlog/rotateImage', name: 'sac_event_tool_ajax_member_dashboard_write_event_blog_rotate_image', defaults: ['_scope' => 'frontend', '_token_check' => true], methods: ['POST'])]
-    public function rotateImageAction(): JsonResponse
+    public function rotateImageAction(Request $request): JsonResponse
     {
         $this->framework->initialize();
 
         $this->checkHasLoggedInFrontendUser();
-        $this->checkIsXmlHttpRequest();
-
-        $request = $this->requestStack->getCurrentRequest();
+        $this->checkIsXmlHttpRequest($request);
 
         $fileId = $request->request->get('fileId');
 
@@ -442,14 +434,12 @@ class MemberDashboardWriteEventBlogController extends AbstractController
      * @throws \Exception
      */
     #[Route('/ajaxMemberDashboardWriteEventBlog/getCaption', name: 'sac_event_tool_ajax_member_dashboard_write_event_blog_get_caption', defaults: ['_scope' => 'frontend', '_token_check' => true], methods: ['POST'])]
-    public function getCaptionAction(): JsonResponse
+    public function getCaptionAction(Request $request): JsonResponse
     {
         $this->framework->initialize();
 
         $this->checkHasLoggedInFrontendUser();
-        $this->checkIsXmlHttpRequest();
-
-        $request = $this->requestStack->getCurrentRequest();
+        $this->checkIsXmlHttpRequest($request);
 
         // Adapters
         $stringUtilAdapter = $this->framework->getAdapter(StringUtil::class);
@@ -494,14 +484,12 @@ class MemberDashboardWriteEventBlogController extends AbstractController
      * @throws \Exception
      */
     #[Route('/ajaxMemberDashboardWriteEventBlog/setCaption', name: 'sac_event_tool_ajax_member_dashboard_write_event_blog_set_caption', defaults: ['_scope' => 'frontend', '_token_check' => true], methods: ['POST'])]
-    public function setCaptionAction(): JsonResponse
+    public function setCaptionAction(Request $request): JsonResponse
     {
         $this->framework->initialize();
 
         $this->checkHasLoggedInFrontendUser();
-        $this->checkIsXmlHttpRequest();
-
-        $request = $this->requestStack->getCurrentRequest();
+        $this->checkIsXmlHttpRequest($request);
 
         // Adapters
         $stringUtilAdapter = $this->framework->getAdapter(StringUtil::class);
@@ -604,10 +592,8 @@ class MemberDashboardWriteEventBlogController extends AbstractController
         return mb_substr($value, 0, $maxLength);
     }
 
-    private function checkIsXmlHttpRequest(): void
+    private function checkIsXmlHttpRequest(Request $request): void
     {
-        $request = $this->requestStack->getCurrentRequest();
-
         if (!$request->isXmlHttpRequest()) {
             throw $this->createNotFoundException('The route "/ajaxMemberDashboardWriteEventBlog" is allowed to XMLHttpRequest requests only.');
         }
