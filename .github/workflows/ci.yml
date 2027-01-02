@@ -8,6 +8,10 @@ on:
         tags:
             - '*'
 
+env:
+    # markocupic/sac-event-tool-bundle is a private repository
+    COMPOSER_AUTH: '{"github-oauth": {"github.com": "${{ secrets.COMPOSER_AUTH_TOKEN_SAC_EVENT_TOOL }}"}}'
+
 jobs:
     cs:
         name: Coding Style
